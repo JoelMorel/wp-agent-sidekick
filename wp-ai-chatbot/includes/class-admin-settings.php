@@ -108,6 +108,7 @@ class WP_AI_Chatbot_Admin_Settings {
             'welcome_message'         => 'Hello! How can I assist you today?',
             'placeholder'             => 'Type your question...',
             'theme_color'             => '#0073aa',
+            'glass_theme'             => 'auto',
             'position'                => 'right',
             'quick_suggestions'       => "What services do you offer?\nHow do I get in touch?\nWhat are your business hours?",
             'enable_rate_limit'       => 1,
@@ -145,6 +146,7 @@ class WP_AI_Chatbot_Admin_Settings {
         $clean['welcome_message']          = sanitize_text_field($input['welcome_message'] ?? 'Hello! How can I assist you today?');
         $clean['placeholder']              = sanitize_text_field($input['placeholder'] ?? 'Type your question...');
         $clean['theme_color']              = sanitize_hex_color($input['theme_color'] ?? '#0073aa') ?: '#0073aa';
+        $clean['glass_theme']              = in_array($input['glass_theme'] ?? '', ['auto', 'light', 'dark']) ? $input['glass_theme'] : 'auto';
         $clean['position']                 = in_array($input['position'] ?? '', ['left', 'right']) ? $input['position'] : 'right';
         $clean['quick_suggestions']        = sanitize_textarea_field($input['quick_suggestions'] ?? '');
         $clean['enable_rate_limit']        = !empty($input['enable_rate_limit']) ? 1 : 0;
@@ -489,6 +491,17 @@ class WP_AI_Chatbot_Admin_Settings {
                             <td>
                                 <input type="color" name="<?php echo self::OPTION_NAME; ?>[theme_color]" id="theme_color" value="<?php echo esc_attr($settings['theme_color']); ?>" />
                                 <span style="margin-left: 8px;"><?php echo esc_html($settings['theme_color']); ?></span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th scope="row"><label for="glass_theme"><?php esc_html_e('Glass Theme Mode', 'wp-ai-chatbot'); ?></label></th>
+                            <td>
+                                <select name="<?php echo self::OPTION_NAME; ?>[glass_theme]" id="glass_theme">
+                                    <option value="auto" <?php selected($settings['glass_theme'] ?? 'auto', 'auto'); ?>><?php esc_html_e('Auto — Match Visitor OS / Browser (Recommended)', 'wp-ai-chatbot'); ?></option>
+                                    <option value="light" <?php selected($settings['glass_theme'] ?? 'auto', 'light'); ?>><?php esc_html_e('Light Liquid Glass', 'wp-ai-chatbot'); ?></option>
+                                    <option value="dark" <?php selected($settings['glass_theme'] ?? 'auto', 'dark'); ?>><?php esc_html_e('Dark Smoked Glass', 'wp-ai-chatbot'); ?></option>
+                                </select>
+                                <p class="description"><?php esc_html_e('Automatically switches between Light Liquid Glass and Dark Smoked Glass to match each visitor\'s system preference.', 'wp-ai-chatbot'); ?></p>
                             </td>
                         </tr>
                         <tr>

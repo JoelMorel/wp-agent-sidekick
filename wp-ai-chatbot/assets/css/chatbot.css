@@ -1,45 +1,218 @@
 /**
- * WP Agent Sidekick - Modern UI Stylesheet
+ * Agent Sidekick — Adaptive Liquid / Spatial Glass Stylesheet
+ * Automatically adapts to visitor OS/browser theme via prefers-color-scheme.
  */
 
 :root {
     --wp-ai-primary: #0073aa;
+    --wp-ai-primary-light: #0ea5e9;
     --wp-ai-primary-hover: #005a87;
+    --wp-ai-primary-grad: linear-gradient(135deg, color-mix(in srgb, var(--wp-ai-primary) 55%, #0ea5e9) 0%, var(--wp-ai-primary) 100%);
+    --wp-ai-primary-glow: color-mix(in srgb, var(--wp-ai-primary) 42%, transparent);
     --wp-ai-text-on-primary: #ffffff;
-    --wp-ai-bg: #ffffff;
-    --wp-ai-bubble-bot: #ffffff;
-    --wp-ai-text-bot: #1e293b;
+
+    /* Light Liquid Glass Surface Tokens */
+    --wp-ai-glass-blur: blur(28px) saturate(180%);
+    --wp-ai-window-bg: linear-gradient(165deg, rgba(255, 255, 255, 0.80) 0%, rgba(244, 248, 253, 0.68) 100%);
+    --wp-ai-window-border: rgba(255, 255, 255, 0.88);
+    --wp-ai-window-shadow: 0 24px 56px -12px rgba(15, 23, 42, 0.16), 0 8px 20px -6px color-mix(in srgb, var(--wp-ai-primary) 12%, transparent), inset 0 1px 0 0 rgba(255, 255, 255, 0.95);
+
+    --wp-ai-header-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.74) 0%, rgba(255, 255, 255, 0.38) 100%);
+    --wp-ai-header-border: rgba(15, 23, 42, 0.06);
+    --wp-ai-header-inset: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+    --wp-ai-header-btn-bg: rgba(255, 255, 255, 0.68);
+    --wp-ai-header-btn-hover: rgba(255, 255, 255, 0.92);
+    --wp-ai-header-btn-border: rgba(15, 23, 42, 0.08);
+    --wp-ai-header-btn-color: #475569;
+
+    --wp-ai-text-primary: #0f172a;
+    --wp-ai-text-secondary: #334155;
     --wp-ai-text-muted: #64748b;
-    --wp-ai-border: #e2e8f0;
-    --wp-ai-border-light: #f1f5f9;
-    --wp-ai-radius: 20px;
-    --wp-ai-shadow: 0 16px 40px -10px rgba(0, 0, 0, 0.16), 0 0 1px 1px rgba(0, 0, 0, 0.05);
-    --wp-ai-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", -apple-system, sans-serif;
+    --wp-ai-accent-text: var(--wp-ai-primary);
+
+    --wp-ai-bubble-bot-bg: rgba(255, 255, 255, 0.80);
+    --wp-ai-bubble-bot-border: rgba(255, 255, 255, 0.92);
+    --wp-ai-bubble-bot-shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+
+    --wp-ai-bubble-user-bg: linear-gradient(135deg, color-mix(in srgb, var(--wp-ai-primary) 50%, #0ea5e9) 0%, var(--wp-ai-primary) 100%);
+    --wp-ai-bubble-user-border: rgba(255, 255, 255, 0.38);
+    --wp-ai-bubble-user-shadow: 0 8px 20px -6px color-mix(in srgb, var(--wp-ai-primary) 42%, transparent), inset 0 1px 1px rgba(255, 255, 255, 0.45);
+
+    --wp-ai-pill-bg: rgba(255, 255, 255, 0.74);
+    --wp-ai-pill-border: color-mix(in srgb, var(--wp-ai-primary) 24%, transparent);
+    --wp-ai-pill-text: var(--wp-ai-primary);
+    --wp-ai-pill-shadow: 0 2px 8px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+
+    --wp-ai-dock-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.74) 100%);
+    --wp-ai-dock-border: rgba(15, 23, 42, 0.06);
+    --wp-ai-input-bg: rgba(255, 255, 255, 0.84);
+    --wp-ai-input-focus-bg: rgba(255, 255, 255, 0.96);
+    --wp-ai-input-border: rgba(15, 23, 42, 0.10);
+    --wp-ai-input-placeholder: #64748b;
+
+    --wp-ai-card-bg: rgba(255, 255, 255, 0.78);
+    --wp-ai-card-border: rgba(255, 255, 255, 0.90);
+    --wp-ai-card-divider: rgba(15, 23, 42, 0.06);
+    --wp-ai-card-shadow: 0 4px 16px -4px rgba(15, 23, 42, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    --wp-ai-surface-subtle: rgba(15, 23, 42, 0.05);
+
+    --wp-ai-launcher-halo-bg: rgba(255, 255, 255, 0.54);
+    --wp-ai-launcher-halo-border: rgba(255, 255, 255, 0.90);
+    --wp-ai-launcher-open-bg: rgba(255, 255, 255, 0.76);
+    --wp-ai-launcher-open-color: #0f172a;
+    --wp-ai-status-ring: #ffffff;
+    --wp-ai-scrollbar: rgba(15, 23, 42, 0.14);
+
+    --wp-ai-code-bg: rgba(15, 23, 42, 0.06);
+    --wp-ai-pre-bg: rgba(15, 23, 42, 0.92);
+    --wp-ai-pre-text: #e2e8f0;
+
+    --wp-ai-radius: 26px;
+    --wp-ai-font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
-/* Floating Launcher Button */
+/* Dark Smoked Glass Tokens — Automatic OS/Browser Match */
+@media (prefers-color-scheme: dark) {
+    .wp-ai-chat-window:not(.wp-ai-theme-light),
+    .wp-ai-chat-launcher:not(.wp-ai-theme-light) {
+        --wp-ai-primary-grad: linear-gradient(135deg, color-mix(in srgb, var(--wp-ai-primary) 45%, #38bdf8) 0%, var(--wp-ai-primary) 100%);
+        --wp-ai-primary-glow: color-mix(in srgb, var(--wp-ai-primary) 52%, transparent);
+
+        --wp-ai-window-bg: linear-gradient(165deg, rgba(15, 22, 36, 0.88) 0%, rgba(10, 15, 26, 0.84) 100%);
+        --wp-ai-window-border: rgba(255, 255, 255, 0.16);
+        --wp-ai-window-shadow: 0 28px 64px -12px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.05), inset 0 1px 0 0 rgba(255, 255, 255, 0.22);
+
+        --wp-ai-header-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 100%);
+        --wp-ai-header-border: rgba(255, 255, 255, 0.09);
+        --wp-ai-header-inset: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+        --wp-ai-header-btn-bg: rgba(255, 255, 255, 0.09);
+        --wp-ai-header-btn-hover: rgba(255, 255, 255, 0.18);
+        --wp-ai-header-btn-border: rgba(255, 255, 255, 0.14);
+        --wp-ai-header-btn-color: #e2e8f0;
+
+        --wp-ai-text-primary: #f8fafc;
+        --wp-ai-text-secondary: #e2e8f0;
+        --wp-ai-text-muted: #cbd5e1;
+        --wp-ai-accent-text: #38bdf8;
+
+        --wp-ai-bubble-bot-bg: rgba(255, 255, 255, 0.10);
+        --wp-ai-bubble-bot-border: rgba(255, 255, 255, 0.15);
+        --wp-ai-bubble-bot-shadow: 0 6px 18px -4px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+
+        --wp-ai-bubble-user-bg: linear-gradient(135deg, color-mix(in srgb, var(--wp-ai-primary) 45%, #38bdf8) 0%, var(--wp-ai-primary) 100%);
+        --wp-ai-bubble-user-border: rgba(125, 211, 252, 0.38);
+        --wp-ai-bubble-user-shadow: 0 10px 24px -6px color-mix(in srgb, var(--wp-ai-primary) 48%, transparent), inset 0 1px 1px rgba(255, 255, 255, 0.40);
+
+        --wp-ai-pill-bg: rgba(56, 189, 248, 0.14);
+        --wp-ai-pill-border: rgba(56, 189, 248, 0.30);
+        --wp-ai-pill-text: #7dd3fc;
+        --wp-ai-pill-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+
+        --wp-ai-dock-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.02) 0%, rgba(255, 255, 255, 0.07) 100%);
+        --wp-ai-dock-border: rgba(255, 255, 255, 0.09);
+        --wp-ai-input-bg: rgba(7, 11, 20, 0.72);
+        --wp-ai-input-focus-bg: rgba(7, 11, 20, 0.88);
+        --wp-ai-input-border: rgba(255, 255, 255, 0.15);
+        --wp-ai-input-placeholder: #94a3b8;
+
+        --wp-ai-card-bg: rgba(255, 255, 255, 0.07);
+        --wp-ai-card-border: rgba(255, 255, 255, 0.12);
+        --wp-ai-card-divider: rgba(255, 255, 255, 0.08);
+        --wp-ai-card-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        --wp-ai-surface-subtle: rgba(255, 255, 255, 0.08);
+
+        --wp-ai-launcher-halo-bg: rgba(255, 255, 255, 0.10);
+        --wp-ai-launcher-halo-border: rgba(255, 255, 255, 0.22);
+        --wp-ai-launcher-open-bg: rgba(22, 30, 48, 0.80);
+        --wp-ai-launcher-open-color: #f8fafc;
+        --wp-ai-status-ring: #141c2e;
+        --wp-ai-scrollbar: rgba(255, 255, 255, 0.18);
+
+        --wp-ai-code-bg: rgba(255, 255, 255, 0.10);
+        --wp-ai-pre-bg: rgba(5, 8, 16, 0.85);
+        --wp-ai-pre-text: #e2e8f0;
+    }
+}
+
+/* Explicit Dark Mode Override (when forced in Admin Settings) */
+.wp-ai-chat-window.wp-ai-theme-dark,
+.wp-ai-chat-launcher.wp-ai-theme-dark {
+    --wp-ai-primary-grad: linear-gradient(135deg, color-mix(in srgb, var(--wp-ai-primary) 45%, #38bdf8) 0%, var(--wp-ai-primary) 100%);
+    --wp-ai-primary-glow: color-mix(in srgb, var(--wp-ai-primary) 52%, transparent);
+    --wp-ai-window-bg: linear-gradient(165deg, rgba(15, 22, 36, 0.88) 0%, rgba(10, 15, 26, 0.84) 100%);
+    --wp-ai-window-border: rgba(255, 255, 255, 0.16);
+    --wp-ai-window-shadow: 0 28px 64px -12px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.05), inset 0 1px 0 0 rgba(255, 255, 255, 0.22);
+    --wp-ai-header-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 100%);
+    --wp-ai-header-border: rgba(255, 255, 255, 0.09);
+    --wp-ai-header-inset: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    --wp-ai-header-btn-bg: rgba(255, 255, 255, 0.09);
+    --wp-ai-header-btn-hover: rgba(255, 255, 255, 0.18);
+    --wp-ai-header-btn-border: rgba(255, 255, 255, 0.14);
+    --wp-ai-header-btn-color: #e2e8f0;
+    --wp-ai-text-primary: #f8fafc;
+    --wp-ai-text-secondary: #e2e8f0;
+    --wp-ai-text-muted: #cbd5e1;
+    --wp-ai-accent-text: #38bdf8;
+    --wp-ai-bubble-bot-bg: rgba(255, 255, 255, 0.10);
+    --wp-ai-bubble-bot-border: rgba(255, 255, 255, 0.15);
+    --wp-ai-bubble-bot-shadow: 0 6px 18px -4px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    --wp-ai-bubble-user-bg: linear-gradient(135deg, color-mix(in srgb, var(--wp-ai-primary) 45%, #38bdf8) 0%, var(--wp-ai-primary) 100%);
+    --wp-ai-bubble-user-border: rgba(125, 211, 252, 0.38);
+    --wp-ai-bubble-user-shadow: 0 10px 24px -6px color-mix(in srgb, var(--wp-ai-primary) 48%, transparent), inset 0 1px 1px rgba(255, 255, 255, 0.40);
+    --wp-ai-pill-bg: rgba(56, 189, 248, 0.14);
+    --wp-ai-pill-border: rgba(56, 189, 248, 0.30);
+    --wp-ai-pill-text: #7dd3fc;
+    --wp-ai-pill-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    --wp-ai-dock-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.02) 0%, rgba(255, 255, 255, 0.07) 100%);
+    --wp-ai-dock-border: rgba(255, 255, 255, 0.09);
+    --wp-ai-input-bg: rgba(7, 11, 20, 0.72);
+    --wp-ai-input-focus-bg: rgba(7, 11, 20, 0.88);
+    --wp-ai-input-border: rgba(255, 255, 255, 0.15);
+    --wp-ai-input-placeholder: #94a3b8;
+    --wp-ai-card-bg: rgba(255, 255, 255, 0.07);
+    --wp-ai-card-border: rgba(255, 255, 255, 0.12);
+    --wp-ai-card-divider: rgba(255, 255, 255, 0.08);
+    --wp-ai-card-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    --wp-ai-surface-subtle: rgba(255, 255, 255, 0.08);
+    --wp-ai-launcher-halo-bg: rgba(255, 255, 255, 0.10);
+    --wp-ai-launcher-halo-border: rgba(255, 255, 255, 0.22);
+    --wp-ai-launcher-open-bg: rgba(22, 30, 48, 0.80);
+    --wp-ai-launcher-open-color: #f8fafc;
+    --wp-ai-status-ring: #141c2e;
+    --wp-ai-scrollbar: rgba(255, 255, 255, 0.18);
+    --wp-ai-code-bg: rgba(255, 255, 255, 0.10);
+    --wp-ai-pre-bg: rgba(5, 8, 16, 0.85);
+    --wp-ai-pre-text: #e2e8f0;
+}
+
+/* ==========================================================================
+   Floating Liquid Glass Launcher Button
+   ========================================================================== */
 .wp-ai-chat-launcher {
     position: fixed;
     bottom: 24px;
-    width: 62px;
-    height: 62px;
+    width: 66px;
+    height: 66px;
+    padding: 5px;
     border-radius: 50%;
-    background: linear-gradient(135deg, var(--wp-ai-primary) 0%, var(--wp-ai-primary-hover) 100%);
-    color: var(--wp-ai-text-on-primary);
-    border: none;
-    box-shadow: 0 8px 24px -4px rgba(0, 115, 170, 0.45), 0 4px 12px rgba(0, 0, 0, 0.12);
+    background: var(--wp-ai-launcher-halo-bg);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid var(--wp-ai-launcher-halo-border);
+    box-shadow: 0 12px 28px -6px var(--wp-ai-primary-glow), inset 0 1px 1px rgba(255, 255, 255, 0.65);
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
     z-index: 999990;
-    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
+    transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s ease, background 0.25s ease, width 0.25s ease, height 0.25s ease;
     outline: none;
+    box-sizing: border-box;
 }
 
 .wp-ai-chat-launcher:hover {
-    transform: scale(1.08) translateY(-2px);
-    box-shadow: 0 12px 28px -4px rgba(0, 115, 170, 0.55), 0 6px 16px rgba(0, 0, 0, 0.15);
+    transform: scale(1.07) translateY(-2px);
+    box-shadow: 0 16px 34px -6px var(--wp-ai-primary-glow), inset 0 1px 1px rgba(255, 255, 255, 0.8);
 }
 
 .wp-ai-chat-launcher:active {
@@ -54,42 +227,78 @@
     left: 24px;
 }
 
-/* Launcher Pulse Halo */
-.wp-ai-launcher-pulse {
-    position: absolute;
+.wp-ai-launcher-core {
     width: 100%;
     height: 100%;
     border-radius: 50%;
-    border: 2px solid var(--wp-ai-primary);
-    opacity: 0.6;
-    animation: wpAiPulseRing 2.5s infinite cubic-bezier(0.215, 0.61, 0.355, 1);
+    background: var(--wp-ai-primary-grad);
+    color: var(--wp-ai-text-on-primary);
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, color 0.25s ease;
+}
+
+/* Open state transforms into frosted circular glass close button */
+.wp-ai-chat-launcher.wp-ai-open {
+    width: 60px;
+    height: 60px;
+    padding: 0;
+    background: var(--wp-ai-launcher-open-bg);
+    box-shadow: 0 10px 24px -6px rgba(15, 23, 42, 0.24), inset 0 1px 1px rgba(255, 255, 255, 0.5);
+}
+
+.wp-ai-chat-launcher.wp-ai-open .wp-ai-launcher-core {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    color: var(--wp-ai-launcher-open-color);
+}
+
+/* Launcher Pulse Halo */
+.wp-ai-launcher-pulse {
+    position: absolute;
+    inset: -2px;
+    border-radius: 50%;
+    border: 2px solid color-mix(in srgb, var(--wp-ai-primary) 55%, #38bdf8);
+    opacity: 0.55;
+    animation: wpAiPulseRing 2.6s infinite cubic-bezier(0.215, 0.61, 0.355, 1);
     pointer-events: none;
 }
 
 @keyframes wpAiPulseRing {
     0% {
-        transform: scale(0.95);
-        opacity: 0.8;
+        transform: scale(0.96);
+        opacity: 0.7;
     }
     70% {
-        transform: scale(1.35);
+        transform: scale(1.32);
         opacity: 0;
     }
     100% {
-        transform: scale(1.35);
+        transform: scale(1.32);
         opacity: 0;
     }
 }
 
 .wp-ai-chat-launcher svg {
-    width: 28px;
-    height: 28px;
-    fill: currentColor;
+    width: 24px;
+    height: 24px;
     transition: transform 0.25s ease, opacity 0.2s ease;
+}
+
+.wp-ai-chat-launcher .wp-ai-icon-chat {
+    fill: currentColor;
 }
 
 .wp-ai-chat-launcher .wp-ai-icon-close {
     display: none;
+    width: 22px;
+    height: 22px;
+    stroke: currentColor;
+    fill: none;
 }
 
 .wp-ai-chat-launcher.wp-ai-open .wp-ai-icon-chat {
@@ -105,27 +314,40 @@
     display: none;
 }
 
-/* Chat Window Container */
+/* ==========================================================================
+   Liquid Glass Chat Window Container
+   ========================================================================== */
 .wp-ai-chat-window {
     position: fixed;
     bottom: 100px;
     width: 390px;
     max-width: calc(100vw - 32px);
-    height: 590px;
+    height: 600px;
     max-height: calc(100vh - 130px);
-    background: var(--wp-ai-bg);
+    background: var(--wp-ai-window-bg);
+    -webkit-backdrop-filter: var(--wp-ai-glass-blur);
+    backdrop-filter: var(--wp-ai-glass-blur);
     border-radius: var(--wp-ai-radius);
-    box-shadow: var(--wp-ai-shadow);
-    border: 1px solid rgba(0, 0, 0, 0.08);
+    box-shadow: var(--wp-ai-window-shadow);
+    border: 1px solid var(--wp-ai-window-border);
     display: flex;
     flex-direction: column;
     overflow: hidden;
     z-index: 999991;
     font-family: var(--wp-ai-font);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    box-sizing: border-box;
     opacity: 0;
     visibility: hidden;
     transform: translateY(18px) scale(0.96);
     transition: opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1), transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.28s;
+}
+
+.wp-ai-chat-window *,
+.wp-ai-chat-window *::before,
+.wp-ai-chat-window *::after {
+    box-sizing: border-box;
 }
 
 .wp-ai-chat-window.wp-ai-visible {
@@ -142,15 +364,33 @@
     left: 24px;
 }
 
-/* Modern Header */
+/* Graceful fallback if backdrop-filter is unsupported */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .wp-ai-chat-window {
+        background: #f8fafc;
+    }
+    @media (prefers-color-scheme: dark) {
+        .wp-ai-chat-window:not(.wp-ai-theme-light) {
+            background: #0f172a;
+        }
+    }
+    .wp-ai-chat-window.wp-ai-theme-dark {
+        background: #0f172a;
+    }
+}
+
+/* ==========================================================================
+   Frosted Liquid Glass Header
+   ========================================================================== */
 .wp-ai-chat-header {
-    background: linear-gradient(135deg, var(--wp-ai-primary) 0%, var(--wp-ai-primary-hover) 100%);
-    color: var(--wp-ai-text-on-primary);
-    padding: 14px 18px;
+    background: var(--wp-ai-header-bg);
+    color: var(--wp-ai-text-primary);
+    padding: 16px 18px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    border-bottom: 1px solid var(--wp-ai-header-border);
+    box-shadow: var(--wp-ai-header-inset);
     position: relative;
     z-index: 2;
 }
@@ -163,21 +403,21 @@
 
 .wp-ai-header-avatar {
     position: relative;
-    width: 38px;
-    height: 38px;
+    width: 40px;
+    height: 40px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.2);
+    background: var(--wp-ai-primary-grad);
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    border: 1.5px solid rgba(255, 255, 255, 0.35);
-    backdrop-filter: blur(4px);
+    border: 1.5px solid rgba(255, 255, 255, 0.72);
+    box-shadow: 0 6px 16px -3px var(--wp-ai-primary-glow), inset 0 1px 2px rgba(255, 255, 255, 0.65);
 }
 
 .wp-ai-header-avatar svg {
-    width: 22px;
-    height: 22px;
+    width: 20px;
+    height: 20px;
     fill: #ffffff;
 }
 
@@ -185,44 +425,53 @@
     position: absolute;
     bottom: -1px;
     right: -1px;
-    width: 10px;
-    height: 10px;
+    width: 11px;
+    height: 11px;
     background-color: #22c55e;
     border-radius: 50%;
-    border: 2px solid #ffffff;
-    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.1);
+    border: 2px solid var(--wp-ai-status-ring);
+    box-shadow: 0 0 8px rgba(34, 197, 94, 0.65);
 }
 
 .wp-ai-header-info {
     display: flex;
     flex-direction: column;
+    gap: 2px;
 }
 
-.wp-ai-header-title {
-    font-size: 15px;
-    font-weight: 700;
-    margin: 0;
-    line-height: 1.25;
-    letter-spacing: -0.01em;
-    color: #ffffff;
+.wp-ai-chat-window h4.wp-ai-header-title {
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    line-height: 19px !important;
+    letter-spacing: -0.015em !important;
+    text-transform: none !important;
+    color: var(--wp-ai-text-primary) !important;
+    font-family: var(--wp-ai-font) !important;
 }
 
-.wp-ai-header-subtitle {
-    font-size: 11px;
-    margin: 2px 0 0 0;
-    color: rgba(255, 255, 255, 0.88);
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    font-weight: 500;
+.wp-ai-chat-window p.wp-ai-header-subtitle {
+    font-size: 11.5px !important;
+    line-height: 15px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    color: var(--wp-ai-text-muted) !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    font-weight: 500 !important;
+    text-transform: none !important;
+    letter-spacing: normal !important;
 }
 
 .wp-ai-online-indicator {
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: #4ade80;
+    background: #22c55e;
     display: inline-block;
+    flex-shrink: 0;
 }
 
 .wp-ai-header-actions {
@@ -231,33 +480,42 @@
     gap: 6px;
 }
 
-.wp-ai-header-btn {
-    background: rgba(255, 255, 255, 0.15);
-    border: none;
-    color: #ffffff;
+.wp-ai-chat-window button.wp-ai-header-btn {
+    background: var(--wp-ai-header-btn-bg) !important;
+    border: 1px solid var(--wp-ai-header-btn-border) !important;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04), var(--wp-ai-header-inset) !important;
+    color: var(--wp-ai-header-btn-color) !important;
     cursor: pointer;
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: background 0.2s ease, transform 0.15s ease;
-    outline: none;
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    transition: background 0.2s ease, transform 0.15s ease, color 0.2s ease;
+    outline: none !important;
 }
 
-.wp-ai-header-btn:hover {
-    background: rgba(255, 255, 255, 0.28);
-    transform: scale(1.05);
+.wp-ai-chat-window button.wp-ai-header-btn:hover {
+    background: var(--wp-ai-header-btn-hover) !important;
+    color: var(--wp-ai-text-primary) !important;
+    transform: scale(1.06);
 }
 
 .wp-ai-header-btn svg {
-    width: 17px;
-    height: 17px;
-    fill: currentColor;
+    width: 15px;
+    height: 15px;
+    stroke: currentColor;
+    fill: none;
 }
 
-/* Message List */
+/* ==========================================================================
+   Message List
+   ========================================================================== */
 .wp-ai-chat-messages {
     flex: 1;
     overflow-y: auto;
@@ -265,7 +523,7 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
-    background-color: #f8fafc;
+    background: transparent;
     scroll-behavior: smooth;
 }
 
@@ -274,7 +532,7 @@
 }
 
 .wp-ai-chat-messages::-webkit-scrollbar-thumb {
-    background-color: rgba(0, 0, 0, 0.14);
+    background-color: var(--wp-ai-scrollbar);
     border-radius: 10px;
 }
 
@@ -283,7 +541,7 @@
     display: flex;
     align-items: flex-end;
     gap: 8px;
-    max-width: 92%;
+    max-width: 94%;
     animation: wpAiSlideUp 0.22s ease-out;
 }
 
@@ -312,46 +570,48 @@
 
 /* Assistant Avatar Beside Bubble */
 .wp-ai-msg-avatar {
-    width: 28px;
-    height: 28px;
+    width: 26px;
+    height: 26px;
     border-radius: 50%;
-    background: linear-gradient(135deg, var(--wp-ai-primary) 0%, var(--wp-ai-primary-hover) 100%);
+    background: var(--wp-ai-primary-grad);
+    border: 1px solid rgba(255, 255, 255, 0.55);
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
     margin-bottom: 2px;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 3px 10px color-mix(in srgb, var(--wp-ai-primary) 30%, transparent);
 }
 
 .wp-ai-msg-avatar svg {
-    width: 16px;
-    height: 16px;
+    width: 13px;
+    height: 13px;
     fill: #ffffff;
 }
 
 /* Message Bubbles */
 .wp-ai-message {
     font-size: 13.5px;
-    line-height: 1.55;
+    line-height: 20px;
     word-break: break-word;
 }
 
 .wp-ai-message-user {
-    background: linear-gradient(135deg, var(--wp-ai-primary) 0%, var(--wp-ai-primary-hover) 100%);
+    background: var(--wp-ai-bubble-user-bg);
     color: var(--wp-ai-text-on-primary);
-    padding: 10px 15px;
-    border-radius: 18px 18px 4px 18px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    padding: 11px 16px;
+    border-radius: 20px 20px 6px 20px;
+    border: 1px solid var(--wp-ai-bubble-user-border);
+    box-shadow: var(--wp-ai-bubble-user-shadow);
 }
 
 .wp-ai-message-bot {
-    background: #ffffff;
-    color: var(--wp-ai-text-bot);
-    padding: 12px 16px;
-    border-radius: 18px 18px 18px 4px;
-    border: 1px solid var(--wp-ai-border);
-    box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.05);
+    background: var(--wp-ai-bubble-bot-bg);
+    color: var(--wp-ai-text-primary);
+    padding: 12px 15px;
+    border-radius: 20px 20px 20px 6px;
+    border: 1px solid var(--wp-ai-bubble-bot-border);
+    box-shadow: var(--wp-ai-bubble-bot-shadow);
 }
 
 .wp-ai-message-bot p {
@@ -373,15 +633,15 @@
 }
 
 .wp-ai-message-bot a {
-    color: var(--wp-ai-primary);
+    color: var(--wp-ai-accent-text);
     font-weight: 500;
     text-decoration: underline;
     word-break: break-all;
 }
 
 .wp-ai-message-bot code {
-    background: #f1f5f9;
-    color: #0f172a;
+    background: var(--wp-ai-code-bg);
+    color: var(--wp-ai-text-primary);
     padding: 2px 6px;
     border-radius: 5px;
     font-size: 12px;
@@ -389,10 +649,10 @@
 }
 
 .wp-ai-message-bot pre {
-    background: #0f172a;
-    color: #e2e8f0;
+    background: var(--wp-ai-pre-bg);
+    color: var(--wp-ai-pre-text);
     padding: 10px 12px;
-    border-radius: 8px;
+    border-radius: 10px;
     overflow-x: auto;
     font-size: 12px;
     margin: 6px 0;
@@ -400,20 +660,20 @@
 
 /* Typing Indicator */
 .wp-ai-typing-indicator {
-    background: #ffffff;
-    border: 1px solid var(--wp-ai-border);
-    padding: 10px 14px;
-    border-radius: 18px 18px 18px 4px;
+    background: var(--wp-ai-bubble-bot-bg);
+    border: 1px solid var(--wp-ai-bubble-bot-border);
+    padding: 11px 15px;
+    border-radius: 20px 20px 20px 6px;
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.05);
+    gap: 5px;
+    box-shadow: var(--wp-ai-bubble-bot-shadow);
 }
 
 .wp-ai-typing-dot {
     width: 6px;
     height: 6px;
-    background-color: var(--wp-ai-primary);
+    background-color: var(--wp-ai-accent-text);
     border-radius: 50%;
     animation: wpAiWave 1.3s infinite ease-in-out both;
 }
@@ -432,97 +692,136 @@
     }
 }
 
-/* Quick Suggestion Pills */
+/* Quick Suggestion Glass Pills */
 .wp-ai-suggestions {
     display: flex;
     flex-wrap: wrap;
     gap: 7px;
-    margin-top: 6px;
-    margin-bottom: 2px;
+    padding-left: 34px;
+    margin-top: 2px;
 }
 
-.wp-ai-suggestion-btn {
-    background: #ffffff;
-    border: 1px solid #cbd5e1;
-    color: var(--wp-ai-primary);
-    font-size: 12px;
-    font-weight: 500;
-    padding: 7px 13px;
-    border-radius: 20px;
+.wp-ai-chat-window button.wp-ai-suggestion-btn {
+    background: var(--wp-ai-pill-bg) !important;
+    border: 1px solid var(--wp-ai-pill-border) !important;
+    color: var(--wp-ai-pill-text) !important;
+    font-size: 12px !important;
+    line-height: 16px !important;
+    font-weight: 500 !important;
+    text-transform: none !important;
+    letter-spacing: normal !important;
+    padding: 7px 13px !important;
+    margin: 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    border-radius: 9999px !important;
     cursor: pointer;
     transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-    text-align: left;
-    font-family: inherit;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    text-align: left !important;
+    font-family: var(--wp-ai-font) !important;
+    box-shadow: var(--wp-ai-pill-shadow) !important;
 }
 
-.wp-ai-suggestion-btn:hover {
-    background: var(--wp-ai-primary);
-    color: var(--wp-ai-text-on-primary);
-    border-color: var(--wp-ai-primary);
+.wp-ai-chat-window button.wp-ai-suggestion-btn:hover {
+    background: var(--wp-ai-primary-grad) !important;
+    color: var(--wp-ai-text-on-primary) !important;
+    border-color: rgba(255, 255, 255, 0.4) !important;
     transform: translateY(-1px);
-    box-shadow: 0 4px 10px rgba(0, 115, 170, 0.2);
+    box-shadow: 0 6px 14px -3px var(--wp-ai-primary-glow) !important;
 }
 
-/* Modern Input Area */
+/* ==========================================================================
+   Glass Input Dock & Footer
+   ========================================================================== */
 .wp-ai-chat-input-wrapper {
-    background: #ffffff;
-    border-top: 1px solid var(--wp-ai-border-light);
-    padding: 10px 14px 8px 14px;
+    background: var(--wp-ai-dock-bg);
+    border-top: 1px solid var(--wp-ai-dock-border);
+    box-shadow: var(--wp-ai-header-inset);
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
 }
 
 .wp-ai-chat-input-area {
     display: flex;
     align-items: center;
-    gap: 8px;
-    background: #f1f5f9;
-    border: 1px solid var(--wp-ai-border);
-    border-radius: 24px;
-    padding: 4px 6px 4px 14px;
+    gap: 10px;
+    background: var(--wp-ai-input-bg);
+    border: 1px solid var(--wp-ai-input-border);
+    border-radius: 9999px;
+    padding: 5px 6px 5px 16px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04), inset 0 1px 2px rgba(15, 23, 42, 0.05);
     transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
 }
 
 .wp-ai-chat-input-area:focus-within {
-    border-color: var(--wp-ai-primary);
-    background: #ffffff;
-    box-shadow: 0 0 0 3px rgba(0, 115, 170, 0.12);
+    border-color: color-mix(in srgb, var(--wp-ai-accent-text) 55%, transparent);
+    background: var(--wp-ai-input-focus-bg);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--wp-ai-accent-text) 14%, transparent), inset 0 1px 2px rgba(15, 23, 42, 0.08);
 }
 
-.wp-ai-input {
-    flex: 1;
-    border: none;
-    background: transparent;
-    padding: 7px 0;
-    font-size: 13.5px;
-    font-family: inherit;
-    outline: none;
-    color: #1e293b;
+.wp-ai-chat-window input.wp-ai-input {
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    border: none !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+    padding: 6px 0 !important;
+    font-size: 13.5px !important;
+    line-height: 20px !important;
+    font-family: var(--wp-ai-font) !important;
+    font-weight: 400 !important;
+    text-transform: none !important;
+    letter-spacing: normal !important;
+    outline: none !important;
+    color: var(--wp-ai-text-primary) !important;
+    -webkit-appearance: none !important;
+    appearance: none !important;
 }
 
-.wp-ai-input::placeholder {
-    color: #94a3b8;
+.wp-ai-chat-window input.wp-ai-input:focus {
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
 }
 
-.wp-ai-btn-send {
-    background: linear-gradient(135deg, var(--wp-ai-primary) 0%, var(--wp-ai-primary-hover) 100%);
-    color: var(--wp-ai-text-on-primary);
-    border: none;
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
+.wp-ai-chat-window input.wp-ai-input::placeholder {
+    color: var(--wp-ai-input-placeholder) !important;
+    opacity: 1 !important;
+}
+
+.wp-ai-chat-window button.wp-ai-btn-send {
+    background: var(--wp-ai-primary-grad) !important;
+    color: var(--wp-ai-text-on-primary) !important;
+    border: 1px solid rgba(255, 255, 255, 0.42) !important;
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
     cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    transition: transform 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
-    outline: none;
-    box-shadow: 0 2px 6px rgba(0, 115, 170, 0.25);
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+    transition: transform 0.16s ease, opacity 0.16s ease, box-shadow 0.16s ease;
+    outline: none !important;
+    box-shadow: 0 6px 14px -3px var(--wp-ai-primary-glow), inset 0 1px 1px rgba(255, 255, 255, 0.55) !important;
 }
 
 .wp-ai-btn-send:hover {
     transform: scale(1.06);
-    box-shadow: 0 4px 10px rgba(0, 115, 170, 0.35);
+    box-shadow: 0 8px 18px -3px var(--wp-ai-primary-glow), inset 0 1px 1px rgba(255, 255, 255, 0.65);
 }
 
 .wp-ai-btn-send:active {
@@ -530,57 +829,62 @@
 }
 
 .wp-ai-btn-send:disabled {
-    background: #cbd5e1;
+    background: var(--wp-ai-surface-subtle);
+    color: var(--wp-ai-text-muted);
+    border-color: transparent;
     cursor: not-allowed;
     transform: none;
     box-shadow: none;
 }
 
 .wp-ai-btn-send svg {
-    width: 15px;
-    height: 15px;
-    fill: currentColor;
-    transform: translateX(1px);
+    width: 16px;
+    height: 16px;
+    stroke: currentColor;
+    fill: none;
 }
 
 /* Subtle Footer */
 .wp-ai-chat-footer {
     text-align: center;
-    font-size: 10px;
-    color: #94a3b8;
-    margin-top: 6px;
-    letter-spacing: 0.02em;
+    font-size: 11px;
+    line-height: 14px;
+    color: var(--wp-ai-text-muted);
+    letter-spacing: 0.01em;
 }
 
 .wp-ai-chat-footer strong {
-    color: #64748b;
+    color: var(--wp-ai-text-secondary);
     font-weight: 600;
 }
 
 /* Error Banner */
 .wp-ai-error-banner {
-    background: #fee2e2;
-    color: #991b1b;
+    background: rgba(239, 68, 68, 0.14);
+    border: 1px solid rgba(239, 68, 68, 0.28);
+    color: #ef4444;
     font-size: 12px;
-    padding: 8px 12px;
-    border-radius: 8px;
-    margin-bottom: 8px;
+    padding: 9px 13px;
+    border-radius: 12px;
+    margin-bottom: 4px;
     display: flex;
     justify-content: space-between;
     align-items: center;
 }
 
-/* Human Handoff Card */
+/* ==========================================================================
+   Human Handoff Glass Card
+   ========================================================================== */
 .wp-ai-handoff-card {
-    background: #ffffff;
-    border: 1px solid var(--wp-ai-border);
-    border-radius: 14px;
-    padding: 12px 14px;
-    margin-top: 4px;
-    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+    background: var(--wp-ai-card-bg);
+    border: 1px solid var(--wp-ai-card-border);
+    border-radius: 18px;
+    padding: 13px 15px;
+    margin-top: 2px;
+    box-shadow: var(--wp-ai-card-shadow);
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 10px;
     width: 100%;
 }
 
@@ -589,19 +893,19 @@
     color: var(--wp-ai-text-muted);
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 4px;
 }
 
 .wp-ai-handoff-badge {
     display: inline-block;
-    background: #ecfdf5;
-    color: #059669;
+    background: rgba(16, 185, 129, 0.14);
+    color: #10b981;
     font-size: 10.5px;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
-    padding: 2px 7px;
-    border-radius: 6px;
+    letter-spacing: 0.05em;
+    padding: 2px 8px;
+    border-radius: 9999px;
     align-self: flex-start;
 }
 
@@ -611,19 +915,20 @@
     justify-content: center;
     gap: 8px;
     padding: 10px 16px;
-    background: linear-gradient(135deg, var(--wp-ai-primary) 0%, var(--wp-ai-primary-hover) 100%);
+    background: var(--wp-ai-primary-grad);
     color: var(--wp-ai-text-on-primary) !important;
     text-decoration: none !important;
-    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 9999px;
     font-size: 13px;
     font-weight: 600;
     transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease;
-    box-shadow: 0 3px 8px rgba(0, 115, 170, 0.25);
+    box-shadow: 0 6px 16px -4px var(--wp-ai-primary-glow), inset 0 1px 1px rgba(255, 255, 255, 0.45);
 }
 
 .wp-ai-handoff-btn:hover {
     transform: translateY(-2px);
-    box-shadow: 0 6px 14px rgba(0, 115, 170, 0.35);
+    box-shadow: 0 10px 22px -4px var(--wp-ai-primary-glow);
 }
 
 .wp-ai-handoff-arrow {
@@ -640,21 +945,21 @@
 }
 
 /* ==========================================================================
-   Interactive E-Commerce Product Cards (DigitalGenius Style)
+   Interactive E-Commerce Product Glass Cards
    ========================================================================== */
 .wp-ai-products-container {
     width: 100%;
-    margin-top: 4px;
+    margin-top: 2px;
     display: flex;
     flex-direction: column;
     gap: 8px;
 }
 
 .wp-ai-products-header {
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.06em;
     color: var(--wp-ai-text-muted);
     display: flex;
     align-items: center;
@@ -668,21 +973,20 @@
 }
 
 .wp-ai-product-card {
-    background: #ffffff;
-    border: 1px solid var(--wp-ai-border);
-    border-radius: 14px;
-    padding: 10px 12px;
-    box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.06);
+    background: var(--wp-ai-card-bg);
+    border: 1px solid var(--wp-ai-card-border);
+    border-radius: 18px;
+    padding: 11px 13px;
+    box-shadow: var(--wp-ai-card-shadow);
     transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, border-color 0.2s ease;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 10px;
 }
 
 .wp-ai-product-card:hover {
     transform: translateY(-2px);
-    box-shadow: 0 6px 16px -3px rgba(0, 0, 0, 0.1);
-    border-color: #cbd5e1;
+    box-shadow: 0 10px 22px -4px rgba(15, 23, 42, 0.14);
 }
 
 .wp-ai-product-main {
@@ -694,19 +998,19 @@
 .wp-ai-product-thumb {
     width: 58px;
     height: 58px;
-    border-radius: 10px;
+    border-radius: 12px;
     object-fit: cover;
-    background: #f8fafc;
-    border: 1px solid var(--wp-ai-border);
+    background: var(--wp-ai-surface-subtle);
+    border: 1px solid var(--wp-ai-card-divider);
     flex-shrink: 0;
 }
 
 .wp-ai-product-thumb-placeholder {
     width: 58px;
     height: 58px;
-    border-radius: 10px;
-    background: #f1f5f9;
-    border: 1px solid var(--wp-ai-border);
+    border-radius: 12px;
+    background: var(--wp-ai-surface-subtle);
+    border: 1px solid var(--wp-ai-card-divider);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -725,7 +1029,7 @@
 .wp-ai-product-name {
     font-size: 13px;
     font-weight: 600;
-    color: var(--wp-ai-text-bot);
+    color: var(--wp-ai-text-primary);
     text-decoration: none;
     line-height: 1.3;
     overflow: hidden;
@@ -734,7 +1038,7 @@
 }
 
 .wp-ai-product-name:hover {
-    color: var(--wp-ai-primary);
+    color: var(--wp-ai-accent-text);
     text-decoration: underline;
 }
 
@@ -747,7 +1051,7 @@
 
 .wp-ai-product-price {
     font-weight: 700;
-    color: var(--wp-ai-primary);
+    color: var(--wp-ai-accent-text);
 }
 
 .wp-ai-product-rating {
@@ -759,19 +1063,19 @@
 .wp-ai-product-stock {
     font-size: 10.5px;
     font-weight: 600;
-    padding: 2px 7px;
-    border-radius: 6px;
+    padding: 2px 8px;
+    border-radius: 9999px;
     align-self: flex-start;
 }
 
 .wp-ai-in-stock {
-    background: #ecfdf5;
-    color: #059669;
+    background: rgba(16, 185, 129, 0.14);
+    color: #10b981;
 }
 
 .wp-ai-out-stock {
-    background: #fef2f2;
-    color: #dc2626;
+    background: rgba(239, 68, 68, 0.14);
+    color: #ef4444;
 }
 
 .wp-ai-product-footer {
@@ -782,8 +1086,8 @@
 .wp-ai-btn-add-cart,
 .wp-ai-btn-view-product {
     width: 100%;
-    padding: 7px 12px;
-    border-radius: 18px;
+    padding: 8px 14px;
+    border-radius: 9999px;
     font-size: 12px;
     font-weight: 600;
     text-align: center;
@@ -797,30 +1101,30 @@
 }
 
 .wp-ai-btn-add-cart {
-    background: linear-gradient(135deg, var(--wp-ai-primary) 0%, var(--wp-ai-primary-hover) 100%);
+    background: var(--wp-ai-primary-grad);
     color: #ffffff;
-    box-shadow: 0 2px 6px rgba(0, 115, 170, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    box-shadow: 0 4px 12px -2px var(--wp-ai-primary-glow), inset 0 1px 1px rgba(255, 255, 255, 0.45);
 }
 
 .wp-ai-btn-add-cart:hover {
     transform: translateY(-1px);
-    box-shadow: 0 4px 10px rgba(0, 115, 170, 0.3);
+    box-shadow: 0 6px 16px -2px var(--wp-ai-primary-glow);
 }
 
 .wp-ai-btn-view-product {
-    background: #f1f5f9;
-    color: var(--wp-ai-text-bot);
-    border: 1px solid var(--wp-ai-border);
+    background: var(--wp-ai-surface-subtle);
+    color: var(--wp-ai-text-primary);
+    border: 1px solid var(--wp-ai-card-divider);
 }
 
 .wp-ai-btn-view-product:hover {
-    background: #e2e8f0;
-    color: #0f172a;
+    background: var(--wp-ai-header-btn-hover);
 }
 
 .wp-ai-btn-added {
-    background: #059669 !important;
-    box-shadow: 0 2px 6px rgba(5, 150, 105, 0.25) !important;
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
+    box-shadow: 0 4px 12px rgba(5, 150, 105, 0.35) !important;
 }
 
 .wp-ai-cart-success-link {
@@ -830,27 +1134,27 @@
 }
 
 /* ==========================================================================
-   Visual WISMO Order Tracking Stepper Card
+   Visual WISMO Order Tracking Stepper Glass Card
    ========================================================================== */
 .wp-ai-order-card {
-    background: #ffffff;
-    border: 1px solid var(--wp-ai-border);
-    border-radius: 16px;
-    padding: 14px;
-    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+    background: var(--wp-ai-card-bg);
+    border: 1px solid var(--wp-ai-card-border);
+    border-radius: 18px;
+    padding: 14px 15px;
+    box-shadow: var(--wp-ai-card-shadow);
     display: flex;
     flex-direction: column;
     gap: 12px;
     width: 100%;
-    margin-top: 4px;
+    margin-top: 2px;
 }
 
 .wp-ai-order-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding-bottom: 8px;
-    border-bottom: 1px solid #f1f5f9;
+    padding-bottom: 9px;
+    border-bottom: 1px solid var(--wp-ai-card-divider);
 }
 
 .wp-ai-order-title {
@@ -858,7 +1162,7 @@
     align-items: center;
     gap: 6px;
     font-size: 13.5px;
-    color: var(--wp-ai-text-bot);
+    color: var(--wp-ai-text-primary);
 }
 
 .wp-ai-order-box-icon {
@@ -868,32 +1172,32 @@
 .wp-ai-order-status-badge {
     font-size: 11px;
     font-weight: 700;
-    padding: 3px 8px;
-    border-radius: 12px;
+    padding: 3px 9px;
+    border-radius: 9999px;
     text-transform: capitalize;
 }
 
 .wp-ai-order-badge-completed {
-    background: #ecfdf5;
-    color: #059669;
+    background: rgba(16, 185, 129, 0.15);
+    color: #10b981;
 }
 
 .wp-ai-order-badge-processing {
-    background: #eff6ff;
-    color: #2563eb;
+    background: rgba(56, 189, 248, 0.16);
+    color: var(--wp-ai-accent-text);
 }
 
 .wp-ai-order-badge-on-hold,
 .wp-ai-order-badge-pending {
-    background: #fffbeb;
-    color: #d97706;
+    background: rgba(245, 158, 11, 0.16);
+    color: #f59e0b;
 }
 
 .wp-ai-order-badge-cancelled,
 .wp-ai-order-badge-refunded,
 .wp-ai-order-badge-failed {
-    background: #fef2f2;
-    color: #dc2626;
+    background: rgba(239, 68, 68, 0.15);
+    color: #ef4444;
 }
 
 .wp-ai-order-submeta {
@@ -910,7 +1214,7 @@
     align-items: flex-start;
     justify-content: space-between;
     position: relative;
-    margin: 8px 0;
+    margin: 6px 0;
     padding: 0 4px;
 }
 
@@ -921,7 +1225,7 @@
     left: 20px;
     right: 20px;
     height: 3px;
-    background: #e2e8f0;
+    background: var(--wp-ai-card-divider);
     z-index: 1;
 }
 
@@ -944,45 +1248,45 @@
     justify-content: center;
     font-size: 11px;
     font-weight: 700;
-    background: #f1f5f9;
-    color: #94a3b8;
-    border: 2px solid #cbd5e1;
+    background: var(--wp-ai-surface-subtle);
+    color: var(--wp-ai-text-muted);
+    border: 2px solid var(--wp-ai-card-divider);
     transition: all 0.25s ease;
 }
 
 .wp-ai-step-completed .wp-ai-step-circle {
-    background: #059669;
+    background: #10b981;
     color: #ffffff;
-    border-color: #059669;
+    border-color: #10b981;
 }
 
 .wp-ai-step-active .wp-ai-step-circle {
     background: var(--wp-ai-primary);
     color: #ffffff;
     border-color: var(--wp-ai-primary);
-    box-shadow: 0 0 0 4px rgba(0, 115, 170, 0.2);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--wp-ai-primary) 24%, transparent);
 }
 
 .wp-ai-step-label {
     font-size: 10.5px;
     font-weight: 600;
-    color: #64748b;
+    color: var(--wp-ai-text-muted);
     margin-top: 6px;
     line-height: 1.2;
 }
 
 .wp-ai-step-completed .wp-ai-step-label {
-    color: #059669;
+    color: #10b981;
 }
 
 .wp-ai-step-active .wp-ai-step-label {
-    color: var(--wp-ai-primary);
+    color: var(--wp-ai-accent-text);
     font-weight: 700;
 }
 
 .wp-ai-step-date {
     font-size: 9.5px;
-    color: #94a3b8;
+    color: var(--wp-ai-text-muted);
     margin-top: 2px;
 }
 
@@ -992,30 +1296,33 @@
     justify-content: center;
     gap: 6px;
     padding: 9px 14px;
-    background: linear-gradient(135deg, var(--wp-ai-primary) 0%, var(--wp-ai-primary-hover) 100%);
+    background: var(--wp-ai-primary-grad);
     color: #ffffff !important;
     text-decoration: none !important;
-    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 9999px;
     font-size: 12px;
     font-weight: 600;
-    box-shadow: 0 2px 6px rgba(0, 115, 170, 0.2);
+    box-shadow: 0 4px 12px -2px var(--wp-ai-primary-glow), inset 0 1px 1px rgba(255, 255, 255, 0.45);
     transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .wp-ai-order-track-btn:hover {
     transform: translateY(-1px);
-    box-shadow: 0 4px 10px rgba(0, 115, 170, 0.3);
+    box-shadow: 0 6px 16px -2px var(--wp-ai-primary-glow);
 }
 
 .wp-ai-order-receipt-link {
     font-size: 11.5px;
-    color: var(--wp-ai-primary);
+    color: var(--wp-ai-accent-text);
     text-align: center;
     text-decoration: underline;
     margin-top: -2px;
 }
 
-/* Mobile Screen Adaptation */
+/* ==========================================================================
+   Mobile Screen Adaptation
+   ========================================================================== */
 @media (max-width: 480px) {
     .wp-ai-chat-window {
         width: 100vw;

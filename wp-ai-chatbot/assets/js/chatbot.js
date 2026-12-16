@@ -22,6 +22,10 @@
     var suggestions = config.suggestions || [];
     var position = config.position || 'right';
     var themeColor = config.themeColor || '#0073aa';
+    var glassTheme = config.glassTheme || 'auto'; // 'auto' | 'light' | 'dark'
+    var themeClass = (glassTheme === 'light' || glassTheme === 'dark') ? ' wp-ai-theme-' + glassTheme : '';
+
+    var BOT_AVATAR_SVG = '<svg viewBox="0 0 24 24"><path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/></svg>';
 
     // Apply custom theme color if set
     if (themeColor) {
@@ -44,46 +48,49 @@
     // Build Chat Widget DOM
     function initWidget() {
         var launcher = document.createElement('button');
-        launcher.className = 'wp-ai-chat-launcher wp-ai-pos-' + position;
+        launcher.className = 'wp-ai-chat-launcher wp-ai-pos-' + position + themeClass;
         launcher.setAttribute('aria-label', 'Open Agent Sidekick');
         launcher.innerHTML = `
             <span class="wp-ai-launcher-pulse"></span>
-            <svg class="wp-ai-icon-chat" viewBox="0 0 24 24">
-                <path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2M7.5 13A2.5 2.5 0 0 0 5 15.5 2.5 2.5 0 0 0 7.5 18 2.5 2.5 0 0 0 10 15.5 2.5 2.5 0 0 0 7.5 13m9 0a2.5 2.5 0 0 0-2.5 2.5 2.5 2.5 0 0 0 2.5 2.5 2.5 2.5 0 0 0 2.5-2.5 2.5 2.5 0 0 0-2.5-2.5z"/>
-            </svg>
-            <svg class="wp-ai-icon-close" viewBox="0 0 24 24">
-                <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
-            </svg>
+            <span class="wp-ai-launcher-core">
+                <svg class="wp-ai-icon-chat" viewBox="0 0 24 24">
+                    <path d="M21 11.5C21 16.19 16.97 20 12 20C10.56 20 9.2 19.68 8 19.11L3 20.5L4.48 16.4C3.55 15.02 3 13.33 3 11.5C3 6.81 7.03 3 12 3C16.97 3 21 6.81 21 11.5Z"/>
+                </svg>
+                <svg class="wp-ai-icon-close" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 6L6 18"/>
+                    <path d="M6 6l12 12"/>
+                </svg>
+            </span>
         `;
 
         var windowEl = document.createElement('div');
-        windowEl.className = 'wp-ai-chat-window wp-ai-pos-' + position;
+        windowEl.className = 'wp-ai-chat-window wp-ai-pos-' + position + themeClass;
         windowEl.innerHTML = `
             <div class="wp-ai-chat-header">
                 <div class="wp-ai-header-left">
                     <div class="wp-ai-header-avatar">
-                        <svg viewBox="0 0 24 24">
-                            <path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2M7.5 13A2.5 2.5 0 0 0 5 15.5 2.5 2.5 0 0 0 7.5 18 2.5 2.5 0 0 0 10 15.5 2.5 2.5 0 0 0 7.5 13m9 0a2.5 2.5 0 0 0-2.5 2.5 2.5 2.5 0 0 0 2.5 2.5 2.5 2.5 0 0 0 2.5-2.5 2.5 2.5 0 0 0-2.5-2.5z"/>
-                        </svg>
+                        ${BOT_AVATAR_SVG}
                         <span class="wp-ai-status-pulse"></span>
                     </div>
                     <div class="wp-ai-header-info">
                         <h4 class="wp-ai-header-title">${escapeHtml(botTitle)}</h4>
                         <p class="wp-ai-header-subtitle">
                             <span class="wp-ai-online-indicator"></span>
-                            Online • Instant AI Answers
+                            Online · Instant replies
                         </p>
                     </div>
                 </div>
                 <div class="wp-ai-header-actions">
                     <button type="button" class="wp-ai-header-btn wp-ai-btn-reset" title="Start new conversation" aria-label="Start new conversation">
-                        <svg viewBox="0 0 24 24">
-                            <path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
+                        <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+                            <path d="M3 3v5h5"/>
                         </svg>
                     </button>
                     <button type="button" class="wp-ai-header-btn wp-ai-btn-close" title="Close" aria-label="Close Chat">
-                        <svg viewBox="0 0 24 24">
-                            <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+                        <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M18 6L6 18"/>
+                            <path d="M6 6l12 12"/>
                         </svg>
                     </button>
                 </div>
@@ -93,12 +100,12 @@
                 <div class="wp-ai-chat-input-area">
                     <input type="text" class="wp-ai-input" id="wp-ai-chat-input" placeholder="${escapeHtml(placeholder)}" autocomplete="off" />
                     <button type="button" class="wp-ai-btn-send" id="wp-ai-btn-send" aria-label="Send Message">
-                        <svg viewBox="0 0 24 24">
-                            <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+                        <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M5 12L3 4L21 12L3 20L5 12ZM5 12H13"/>
                         </svg>
                     </button>
                 </div>
-                <div class="wp-ai-chat-footer">Powered by <strong>WP Agent Sidekick</strong></div>
+                <div class="wp-ai-chat-footer">Powered by <strong>Agent Sidekick</strong></div>
             </div>
         `;
 
@@ -301,7 +308,7 @@
         if (role === 'assistant') {
             var botAvatar = document.createElement('div');
             botAvatar.className = 'wp-ai-msg-avatar';
-            botAvatar.innerHTML = `<svg viewBox="0 0 24 24"><path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2M7.5 13A2.5 2.5 0 0 0 5 15.5 2.5 2.5 0 0 0 7.5 18 2.5 2.5 0 0 0 10 15.5 2.5 2.5 0 0 0 7.5 13m9 0a2.5 2.5 0 0 0-2.5 2.5 2.5 2.5 0 0 0 2.5 2.5 2.5 2.5 0 0 0 2.5-2.5 2.5 2.5 0 0 0-2.5-2.5z"/></svg>`;
+            botAvatar.innerHTML = BOT_AVATAR_SVG;
             row.appendChild(botAvatar);
         }
 
@@ -323,7 +330,7 @@
 
         var botAvatar = document.createElement('div');
         botAvatar.className = 'wp-ai-msg-avatar';
-        botAvatar.innerHTML = `<svg viewBox="0 0 24 24"><path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2M7.5 13A2.5 2.5 0 0 0 5 15.5 2.5 2.5 0 0 0 7.5 18 2.5 2.5 0 0 0 10 15.5 2.5 2.5 0 0 0 7.5 13m9 0a2.5 2.5 0 0 0-2.5 2.5 2.5 2.5 0 0 0 2.5 2.5 2.5 2.5 0 0 0 2.5-2.5 2.5 2.5 0 0 0-2.5-2.5z"/></svg>`;
+        botAvatar.innerHTML = BOT_AVATAR_SVG;
         row.appendChild(botAvatar);
 
         var card = document.createElement('div');
@@ -348,7 +355,7 @@
 
         var botAvatar = document.createElement('div');
         botAvatar.className = 'wp-ai-msg-avatar';
-        botAvatar.innerHTML = `<svg viewBox="0 0 24 24"><path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2M7.5 13A2.5 2.5 0 0 0 5 15.5 2.5 2.5 0 0 0 7.5 18 2.5 2.5 0 0 0 10 15.5 2.5 2.5 0 0 0 7.5 13m9 0a2.5 2.5 0 0 0-2.5 2.5 2.5 2.5 0 0 0 2.5 2.5 2.5 2.5 0 0 0 2.5-2.5 2.5 2.5 0 0 0-2.5-2.5z"/></svg>`;
+        botAvatar.innerHTML = BOT_AVATAR_SVG;
         row.appendChild(botAvatar);
 
         var wrap = document.createElement('div');
@@ -457,7 +464,7 @@
 
         var botAvatar = document.createElement('div');
         botAvatar.className = 'wp-ai-msg-avatar';
-        botAvatar.innerHTML = `<svg viewBox="0 0 24 24"><path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2M7.5 13A2.5 2.5 0 0 0 5 15.5 2.5 2.5 0 0 0 7.5 18 2.5 2.5 0 0 0 10 15.5 2.5 2.5 0 0 0 7.5 13m9 0a2.5 2.5 0 0 0-2.5 2.5 2.5 2.5 0 0 0 2.5 2.5 2.5 2.5 0 0 0 2.5-2.5 2.5 2.5 0 0 0-2.5-2.5z"/></svg>`;
+        botAvatar.innerHTML = BOT_AVATAR_SVG;
         row.appendChild(botAvatar);
 
         var card = document.createElement('div');
@@ -517,7 +524,7 @@
 
         var botAvatar = document.createElement('div');
         botAvatar.className = 'wp-ai-msg-avatar';
-        botAvatar.innerHTML = `<svg viewBox="0 0 24 24"><path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2M7.5 13A2.5 2.5 0 0 0 5 15.5 2.5 2.5 0 0 0 7.5 18 2.5 2.5 0 0 0 10 15.5 2.5 2.5 0 0 0 7.5 13m9 0a2.5 2.5 0 0 0-2.5 2.5 2.5 2.5 0 0 0 2.5 2.5 2.5 2.5 0 0 0 2.5-2.5 2.5 2.5 0 0 0-2.5-2.5z"/></svg>`;
+        botAvatar.innerHTML = BOT_AVATAR_SVG;
         row.appendChild(botAvatar);
 
         var indicator = document.createElement('div');

@@ -5,7 +5,7 @@ Tags: chatbot, ai assistant, chat, woocommerce, customer support
 Requires at least: 5.8
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.6.0
+Stable tag: 1.7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -110,6 +110,12 @@ Captured leads are logged under **Agent Sidekick → Captured Leads** in the Wor
 
 == Changelog ==
 
+= 1.7.0 =
+* Redesigned chat widget and floating launcher with Adaptive Liquid / Spatial Glass UI (`Light Liquid Glass` and `Dark Smoked Glass`).
+* Automatically matches each visitor's OS/browser appearance via `prefers-color-scheme`, with a new Glass Theme Mode setting in WP Admin.
+* Applied matching frosted glass styling to WooCommerce product cards, WISMO order tracking steppers, and human handoff cards.
+* Hardened widget CSS against WordPress theme input, button, and typography overrides.
+
 = 1.6.0 =
 * Added Interactive WooCommerce Product Cards with live price, stock badges, and 1-click in-chat Add to Cart.
 * Added Visual 4-step WISMO (Where Is My Order?) progress stepper (`Placed ➔ Processing ➔ Shipped ➔ Delivered`).
@@ -129,5 +135,5 @@ Captured leads are logged under **Agent Sidekick → Captured Leads** in the Wor
 
 == Upgrade Notice ==
 
-= 1.6.0 =
-Version 1.6.0 introduces interactive WooCommerce product cards with 1-click cart addition and visual order tracking steppers.
+= 1.7.0 =
+Version 1.7.0 introduces the adaptive Liquid / Spatial Glass UI that automatically matches each visitor's Light or Dark OS/browser theme.

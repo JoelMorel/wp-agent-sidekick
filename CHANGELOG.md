@@ -5,6 +5,22 @@ All notable changes to the **WP AI Chatbot** plugin will be documented in this f
 - **MINOR** (`0.X.0`): New functionality, features, or integrations added in a backwards-compatible manner.
 - **PATCH** (`0.0.X`): Backwards-compatible bug fixes, model updates, or performance improvements.
 
+## [1.7.0] - 2026-12-16
+
+### Added
+- **Adaptive Liquid / Spatial Glass UI**:
+  - Redesigned the chat widget and floating launcher with modern frosted translucent surfaces (`backdrop-filter: blur(28px) saturate(180%)`), `1px` specular rim highlights, and layered spatial elevation.
+  - **Automatic OS / Browser Theme Detection**: Uses `@media (prefers-color-scheme: dark)` to seamlessly switch between **Light Liquid Glass** and **Dark Smoked Glass** to match each visitor's system preference.
+  - **Glass Theme Mode Setting**: Added a **Glass Theme Mode** selector under **Agent Sidekick ➔ Settings ➔ Appearance** (`Auto — Match Visitor OS / Browser`, `Light Liquid Glass`, or `Dark Smoked Glass`).
+  - **Dual-Ringed Floating Launcher**: Upgraded the launcher to a frosted liquid-glass halo orb that smoothly transforms into a circular glass close button when opened.
+  - **Adaptive Glass Rich Cards**: Applied matching frosted glass styling to WooCommerce Product Cards, Visual WISMO Order Tracking Steppers, and Human Handoff cards.
+
+### Changed
+- **Refined Iconography & Branding**: Updated assistant avatar, reset, close, and send icons to crisp modern vector icons and aligned footer branding to **Agent Sidekick**.
+- **WordPress Theme CSS Hardening**: Added defensive resets on inputs, buttons, headings, and status labels so host WordPress theme styles cannot override the transparent pill input bar or sentence-case suggestion chips.
+
+---
+
 ## [1.6.0] - 2026-10-23
 
 ### Added

@@ -3,7 +3,7 @@
  * Plugin Name:       Agent Sidekick – AI Assistant & Chatbot for WordPress
  * Plugin URI:        https://morelmedia.org
  * Description:       Lightweight, standalone AI Agent & Assistant for WordPress. Connects directly to Google Gemini, OpenAI, Groq, or an n8n webhook—no external server required.
- * Version:           1.6.0
+ * Version:           1.7.0
  * Author:            Morel Media
  * Author URI:        https://morelmedia.org
  * License:           GPL-2.0+
@@ -17,7 +17,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('WP_AI_CHATBOT_VERSION', '1.6.0');
+define('WP_AI_CHATBOT_VERSION', '1.7.0');
 define('WP_AI_CHATBOT_FILE', __FILE__);
 define('WP_AI_CHATBOT_PATH', plugin_dir_path(__FILE__));
 define('WP_AI_CHATBOT_URL', plugin_dir_url(__FILE__));
@@ -124,6 +124,7 @@ class WP_AI_Chatbot {
             'welcomeMessage' => esc_html($settings['welcome_message']),
             'placeholder'    => esc_html($settings['placeholder']),
             'themeColor'     => esc_attr($settings['theme_color']),
+            'glassTheme'     => esc_attr($settings['glass_theme'] ?? 'auto'),
             'position'       => esc_attr($settings['position']),
             'suggestions'    => $clean_suggestions,
         ]);
@@ -153,6 +154,7 @@ class WP_AI_Chatbot {
             'welcomeMessage' => esc_html($settings['welcome_message']),
             'placeholder'    => esc_html($settings['placeholder']),
             'themeColor'     => esc_attr($settings['theme_color']),
+            'glassTheme'     => esc_attr($settings['glass_theme'] ?? 'auto'),
             'position'       => esc_attr($settings['position']),
             'suggestions'    => $clean_suggestions,
         ]);
