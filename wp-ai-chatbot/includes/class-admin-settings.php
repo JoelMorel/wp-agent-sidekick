@@ -122,7 +122,11 @@ class WP_AI_Chatbot_Admin_Settings {
         $clean['enabled']                  = !empty($input['enabled']) ? 1 : 0;
         $clean['provider']                 = in_array($input['provider'] ?? '', ['gemini', 'openai', 'groq', 'n8n']) ? $input['provider'] : 'gemini';
         $clean['gemini_api_key']           = sanitize_text_field($input['gemini_api_key'] ?? '');
-        $clean['gemini_model']             = sanitize_text_field($input['gemini_model'] ?? 'auto');
+        $allowed_gemini_models             = ['auto', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-2.0-flash-lite'];
+        $clean['gemini_model']             = in_array($input['gemini_model'] ?? '', $allowed_gemini_models, true) ? $input['gemini_model'] : 'auto';
+        if (!empty($clean['gemini_api_key'])) {
+            delete_transient('wp_ai_gemini_active_model_' . md5($clean['gemini_api_key']));
+        }
         $clean['openai_api_key']           = sanitize_text_field($input['openai_api_key'] ?? '');
         $clean['openai_model']             = sanitize_text_field($input['openai_model'] ?? 'gpt-4o-mini');
         $clean['groq_api_key']             = sanitize_text_field($input['groq_api_key'] ?? '');
@@ -216,13 +220,13 @@ class WP_AI_Chatbot_Admin_Settings {
                             <th scope="row"><label for="gemini_model"><?php esc_html_e('Gemini Model', 'wp-ai-chatbot'); ?></label></th>
                             <td>
                                 <select name="<?php echo self::OPTION_NAME; ?>[gemini_model]" id="gemini_model">
-                                    <option value="auto" <?php selected($settings['gemini_model'], 'auto'); ?>>✨ Auto-Detect Best Available (Recommended — Future-Proof)</option>
-                                    <option value="gemini-2.5-flash" <?php selected($settings['gemini_model'], 'gemini-2.5-flash'); ?>>gemini-2.5-flash</option>
-                                    <option value="gemini-2.5-flash-lite" <?php selected($settings['gemini_model'], 'gemini-2.5-flash-lite'); ?>>gemini-2.5-flash-lite</option>
-                                    <option value="gemini-2.5-pro" <?php selected($settings['gemini_model'], 'gemini-2.5-pro'); ?>>gemini-2.5-pro</option>
-                                    <option value="gemini-1.5-flash" <?php selected($settings['gemini_model'], 'gemini-1.5-flash'); ?>>gemini-1.5-flash (Legacy)</option>
+                                    <option value="auto" <?php selected($settings['gemini_model'], 'auto'); ?>>✨ Auto-Detect Best Free-Tier Model (Recommended)</option>
+                                    <option value="gemini-2.5-flash" <?php selected($settings['gemini_model'], 'gemini-2.5-flash'); ?>>gemini-2.5-flash (Best Balanced Free Tier)</option>
+                                    <option value="gemini-2.5-flash-lite" <?php selected($settings['gemini_model'], 'gemini-2.5-flash-lite'); ?>>gemini-2.5-flash-lite (Fastest / Highest Free Quota)</option>
+                                    <option value="gemini-2.0-flash" <?php selected($settings['gemini_model'], 'gemini-2.0-flash'); ?>>gemini-2.0-flash (Stable Free Tier)</option>
+                                    <option value="gemini-2.0-flash-lite" <?php selected($settings['gemini_model'], 'gemini-2.0-flash-lite'); ?>>gemini-2.0-flash-lite (Lightweight Free Tier)</option>
                                 </select>
-                                <p class="description"><?php esc_html_e('"Auto-Detect" queries your Google account to discover and use the newest supported flash model. If Google updates or deprecates models in the future, the bot automatically adapts without breaking.', 'wp-ai-chatbot'); ?></p>
+                                <p class="description"><?php esc_html_e('Only lists stable text models supported by free Google AI Studio API keys. "Auto-Detect" automatically selects the best available free-tier Flash model for your key.', 'wp-ai-chatbot'); ?></p>
                             </td>
                         </tr>
 

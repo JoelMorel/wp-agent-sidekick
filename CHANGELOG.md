@@ -5,6 +5,14 @@ All notable changes to the **WP AI Chatbot** plugin will be documented in this f
 - **MINOR** (`0.X.0`): New functionality, features, or integrations added in a backwards-compatible manner.
 - **PATCH** (`0.0.X`): Backwards-compatible bug fixes, model updates, or performance improvements.
 
+## [1.7.1] - 2026-12-16
+
+### Fixed
+- **Google AI Studio Free-Tier Gemini Model Discovery**: Restricted Gemini Auto-Detect and the Admin Settings selector to stable free-tier Flash models (`gemini-2.5-flash`, `gemini-2.5-flash-lite`, `gemini-2.0-flash`, `gemini-2.0-flash-lite`), excluding broken `-latest` aliases, experimental/preview builds, media variants (`-image`, `-audio`, `-tts`), and non-free-tier models.
+- **Self-Healing Fallback & Error Reporting**: Excluded failed models during fallback retry, cleared cached model transients on settings save, and preserved primary `v1beta` error messages instead of masking them with `v1` 404 responses.
+
+---
+
 ## [1.7.0] - 2026-12-16
 
 ### Added

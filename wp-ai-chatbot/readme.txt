@@ -5,7 +5,7 @@ Tags: chatbot, ai assistant, chat, woocommerce, customer support
 Requires at least: 5.8
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.7.0
+Stable tag: 1.7.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -109,6 +109,11 @@ Captured leads are logged under **Agent Sidekick → Captured Leads** in the Wor
 6. WordPress Admin Dashboard glance widget with live status.
 
 == Changelog ==
+
+= 1.7.1 =
+* Restricted Gemini Auto-Detect and settings selector to stable Google AI Studio free-tier Flash models (`gemini-2.5-flash`, `gemini-2.5-flash-lite`, `gemini-2.0-flash`, `gemini-2.0-flash-lite`).
+* Fixed `models/gemini-flash-latest is not found for API version v1` error by filtering out `-latest` aliases and experimental/media models.
+* Improved self-healing fallback to exclude failed models and clear cached model transients on settings save.
 
 = 1.7.0 =
 * Redesigned chat widget and floating launcher with Adaptive Liquid / Spatial Glass UI (`Light Liquid Glass` and `Dark Smoked Glass`).

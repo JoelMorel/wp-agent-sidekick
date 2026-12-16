@@ -554,9 +554,14 @@ class WP_AI_Chatbot_LLM_Service {
         } catch (Exception $e) {
             $error_message = $e->getMessage();
 
-            if (stripos($error_message, 'no longer available') !== false || stripos($error_message, 'not found') !== false || stripos($error_message, '404') !== false) {
+            if (
+                stripos($error_message, 'no longer available') !== false ||
+                stripos($error_message, 'not found') !== false ||
+                stripos($error_message, 'not supported') !== false ||
+                stripos($error_message, '404') !== false
+            ) {
                 delete_transient('wp_ai_gemini_active_model_' . md5($api_key));
-                $new_model = $this->discover_best_gemini_model($api_key, true);
+                $new_model = $this->discover_best_gemini_model($api_key, true, [$model]);
 
                 if (!empty($new_model) && $new_model !== $model) {
                     return $this->dispatch_gemini_request($api_key, $new_model, $payload);
@@ -576,7 +581,7 @@ class WP_AI_Chatbot_LLM_Service {
             'v1'     => "https://generativelanguage.googleapis.com/v1/models/{$model}:generateContent?key=" . rawurlencode($api_key),
         ];
 
-        $last_error = '';
+        $first_error = '';
 
         foreach ($endpoints as $version => $url) {
             $payload_to_send = $payload;
@@ -597,7 +602,9 @@ class WP_AI_Chatbot_LLM_Service {
             ]);
 
             if (is_wp_error($response)) {
-                $last_error = $response->get_error_message();
+                if (empty($first_error)) {
+                    $first_error = $response->get_error_message();
+                }
                 continue;
             }
 
@@ -609,66 +616,137 @@ class WP_AI_Chatbot_LLM_Service {
                 return trim($data['candidates'][0]['content']['parts'][0]['text']);
             }
 
-            $msg = $data['error']['message'] ?? '';
-            $last_error = !empty($msg) ? $msg : "HTTP status {$status}";
+            $msg = $data['error']['message'] ?? "HTTP status {$status}";
+            if (empty($first_error)) {
+                $first_error = $msg;
+            }
 
-            if ($status === 404 || stripos($msg, 'v1beta') !== false || stripos($msg, 'Developer instruction') !== false) {
+            // Only fall back from v1beta to v1 on 404 or system_instruction incompatibility
+            if ($version === 'v1beta' && ($status === 404 || stripos($msg, 'Developer instruction') !== false)) {
                 continue;
             }
 
-            if (!empty($data['error']['message'])) {
-                throw new Exception(__('Gemini API Error: ', 'wp-ai-chatbot') . $data['error']['message']);
-            }
+            throw new Exception(__('Gemini API Error: ', 'wp-ai-chatbot') . $msg);
         }
 
-        throw new Exception(__('Gemini API Error: ', 'wp-ai-chatbot') . $last_error);
+        throw new Exception(__('Gemini API Error: ', 'wp-ai-chatbot') . $first_error);
     }
 
     /**
      * Resolve active model with caching (expires every 7 days)
      */
     private function resolve_active_gemini_model($api_key, $preferred_model) {
-        if ($preferred_model !== 'auto' && !empty($preferred_model)) {
+        // Never allow broken alias names even if saved previously
+        if ($preferred_model !== 'auto' && !empty($preferred_model) && $this->is_supported_free_tier_gemini_model($preferred_model)) {
             return $preferred_model;
         }
 
         $cache_key = 'wp_ai_gemini_active_model_' . md5($api_key);
         $cached = get_transient($cache_key);
-        if (!empty($cached)) {
+        if (!empty($cached) && $this->is_supported_free_tier_gemini_model($cached)) {
             return $cached;
         }
 
-        $discovered = $this->discover_best_gemini_model($api_key);
+        $discovered = $this->discover_best_gemini_model($api_key, true);
         return !empty($discovered) ? $discovered : 'gemini-2.5-flash';
     }
 
     /**
-     * Automatically inspect user's Google account and pick the newest/best flash model
+     * Validate that a Gemini model is a stable, free-tier text chat model from Google AI Studio
      */
-    public function discover_best_gemini_model($api_key, $force_refresh = false) {
-        $cache_key = 'wp_ai_gemini_active_model_' . md5($api_key);
-        if (!$force_refresh) {
-            $cached = get_transient($cache_key);
-            if (!empty($cached)) return $cached;
+    private function is_supported_free_tier_gemini_model($model_name) {
+        $m = strtolower(trim($model_name));
+        if (empty($m) || strpos($m, 'gemini-') !== 0 || strpos($m, 'flash') === false) {
+            return false;
         }
 
-        $models = $this->get_available_gemini_models($api_key);
-        if (empty($models)) {
-            return 'gemini-2.5-flash';
-        }
+        // Exclude non-chat, paid-only, alias, experimental, and media variants
+        $blocked_tokens = [
+            '-latest',
+            '-exp',
+            'preview',
+            'image',
+            'audio',
+            'tts',
+            'live',
+            'thinking',
+            'vision',
+            'embedding',
+            'robotics',
+            'computer-use',
+            '1.0',
+            '1.5',
+            '-pro',
+        ];
 
-        $best_model = null;
-        foreach ($models as $m) {
-            if (strpos($m, 'flash') !== false && strpos($m, 'preview') === false) {
-                $best_model = $m;
-                break;
+        foreach ($blocked_tokens as $token) {
+            if (strpos($m, $token) !== false) {
+                return false;
             }
         }
 
-        if (!$best_model) {
-            $best_model = $models[0];
+        return true;
+    }
+
+    /**
+     * Automatically inspect user's Google AI Studio account and pick the best free-tier Flash model
+     */
+    public function discover_best_gemini_model($api_key, $force_refresh = false, $exclude_models = []) {
+        $cache_key = 'wp_ai_gemini_active_model_' . md5($api_key);
+        if (!$force_refresh && empty($exclude_models)) {
+            $cached = get_transient($cache_key);
+            if (!empty($cached) && $this->is_supported_free_tier_gemini_model($cached)) {
+                return $cached;
+            }
         }
 
+        $models = $this->get_available_gemini_models($api_key);
+
+        // Priority list of stable models supported on Google AI Studio free-tier API keys
+        $free_tier_priority = [
+            'gemini-2.5-flash',
+            'gemini-2.5-flash-lite',
+            'gemini-2.0-flash',
+            'gemini-2.0-flash-lite',
+        ];
+
+        $best_model = null;
+
+        // 1. Prefer known stable free-tier models present in the user's account
+        if (!empty($models)) {
+            foreach ($free_tier_priority as $candidate) {
+                if (in_array($candidate, $models, true) && !in_array($candidate, $exclude_models, true)) {
+                    $best_model = $candidate;
+                    break;
+                }
+            }
+
+            // 2. Future-proof fallback: pick the newest stable numbered gemini-*-flash model
+            if (!$best_model) {
+                $eligible = array_values(array_filter($models, function ($m) use ($exclude_models) {
+                    return !in_array($m, $exclude_models, true) && $this->is_supported_free_tier_gemini_model($m);
+                }));
+
+                if (!empty($eligible)) {
+                    usort($eligible, function ($a, $b) {
+                        return version_compare($b, $a);
+                    });
+                    $best_model = $eligible[0];
+                }
+            }
+        }
+
+        // 3. Hard fallback if ListModels returned nothing usable
+        if (!$best_model) {
+            foreach ($free_tier_priority as $candidate) {
+                if (!in_array($candidate, $exclude_models, true)) {
+                    $best_model = $candidate;
+                    break;
+                }
+            }
+        }
+
+        $best_model = $best_model ?: 'gemini-2.5-flash';
         set_transient($cache_key, $best_model, 7 * DAY_IN_SECONDS);
         return $best_model;
     }
