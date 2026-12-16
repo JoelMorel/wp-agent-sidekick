@@ -5,7 +5,7 @@ Tags: chatbot, ai assistant, chat, woocommerce, customer support
 Requires at least: 5.8
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.7.1
+Stable tag: 1.7.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -109,6 +109,11 @@ Captured leads are logged under **Agent Sidekick → Captured Leads** in the Wor
 6. WordPress Admin Dashboard glance widget with live status.
 
 == Changelog ==
+
+= 1.7.2 =
+* Upgraded site context and WooCommerce product matching with punctuation stripping, singularized keyword & category fallback, and general shopping intent detection ("what do you sell", "bestsellers", "show me products").
+* Automatically injects the current page or product body content and a lightweight site overview (store categories & main pages) into the AI prompt for grounded, non-generic replies.
+* Synced matched product cards directly into the AI prompt so responses accurately reference the interactive cards rendered below.
 
 = 1.7.1 =
 * Restricted Gemini Auto-Detect and settings selector to stable Google AI Studio free-tier Flash models (`gemini-2.5-flash`, `gemini-2.5-flash-lite`, `gemini-2.0-flash`, `gemini-2.0-flash-lite`).

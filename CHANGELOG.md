@@ -5,6 +5,17 @@ All notable changes to the **WP AI Chatbot** plugin will be documented in this f
 - **MINOR** (`0.X.0`): New functionality, features, or integrations added in a backwards-compatible manner.
 - **PATCH** (`0.0.X`): Backwards-compatible bug fixes, model updates, or performance improvements.
 
+## [1.7.2] - 2026-12-16
+
+### Improved
+- **Smarter Site Context & WooCommerce Product Matching**:
+  - Added punctuation stripping, expanded stopword filtering, and per-keyword + singularized fallback matching (`hoodies` ➔ `hoodie`) plus WooCommerce category slug/name lookups.
+  - Added automatic **General Shopping Intent** detection (*"what do you sell"*, *"show me products"*, *"bestsellers"*, *"catalog"*) to surface featured or popular in-stock WooCommerce products as Interactive Glass Product Cards.
+  - Synced matched product cards directly into the AI system prompt so responses reference the exact cards displayed below.
+  - Added automatic **Current Page / Product Body Extraction** (`url_to_postid()`) and a lightweight **Site Overview** (store categories + main published pages) so responses are grounded in real site content out of the box.
+
+---
+
 ## [1.7.1] - 2026-12-16
 
 ### Fixed

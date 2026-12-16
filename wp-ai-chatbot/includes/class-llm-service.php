@@ -56,9 +56,22 @@ class WP_AI_Chatbot_LLM_Service {
      */
     public function build_full_system_prompt($message = '', $page_context = []) {
         $prompt = trim($this->settings['system_prompt']);
-        $prompt .= "\n\nYou are representing the website: " . get_bloginfo('name') . " (" . home_url() . ").";
+        $site_name = get_bloginfo('name');
+        $site_desc = get_bloginfo('description');
+        $prompt .= "\n\nYou are representing the website: " . $site_name . " (" . home_url() . ").";
+        if (!empty($site_desc)) {
+            $prompt .= "\nSite Tagline: " . $site_desc;
+        }
 
-        // 1. Current Page Context (Universal)
+        // 0. Automatic Site Overview (Categories / Key Pages — zero-config orientation)
+        $site_overview = $this->get_site_overview_context();
+        if (!empty($site_overview)) {
+            $prompt .= "\n\n--- SITE OVERVIEW ---\n";
+            $prompt .= $site_overview;
+            $prompt .= "\n---------------------";
+        }
+
+        // 1. Current Page Context (Title, URL + Actual Page/Product Body)
         if (!empty($page_context['page_title']) || !empty($page_context['page_url'])) {
             $prompt .= "\n\n--- CURRENT PAGE THE VISITOR IS VIEWING ---\n";
             if (!empty($page_context['page_title'])) {
@@ -66,6 +79,10 @@ class WP_AI_Chatbot_LLM_Service {
             }
             if (!empty($page_context['page_url'])) {
                 $prompt .= "Page URL: " . esc_url($page_context['page_url']) . "\n";
+                $current_page_body = $this->get_current_page_content($page_context['page_url']);
+                if (!empty($current_page_body)) {
+                    $prompt .= "Page Content Excerpt:\n" . $current_page_body . "\n";
+                }
             }
             $prompt .= "Use this context if the visitor asks about 'this service', 'this product', 'pricing on this page', or mentions where they are currently looking.\n";
             $prompt .= "-------------------------------------------";
@@ -86,6 +103,25 @@ class WP_AI_Chatbot_LLM_Service {
                 $prompt .= $site_context;
                 $prompt .= "\nUse this information when answering user questions. If relevant, provide the link so the visitor can view or purchase.";
                 $prompt .= "\n---------------------------------------------";
+            }
+        }
+
+        // 3b. Matching WooCommerce Products (synced with interactive rich cards rendered below reply)
+        if (!empty($this->settings['enable_wc_product_search']) && !empty($message)) {
+            $matched_products = $this->get_matching_products($message, 3);
+            if (!empty($matched_products)) {
+                $prompt .= "\n\n--- MATCHING STORE PRODUCTS (SHOWN AS INTERACTIVE CARDS BELOW YOUR REPLY) ---\n";
+                foreach ($matched_products as $mp) {
+                    $prompt .= sprintf(
+                        "• %s — %s (%s) | URL: %s\n",
+                        $mp['name'],
+                        $mp['price'],
+                        $mp['stock_badge'],
+                        $mp['permalink']
+                    );
+                }
+                $prompt .= "Reference these exact products naturally in your answer and let the shopper know they can view or add them to their cart directly from the interactive cards below.\n";
+                $prompt .= "-----------------------------------------------------------------------------";
             }
         }
 
@@ -136,32 +172,172 @@ class WP_AI_Chatbot_LLM_Service {
     }
 
     /**
+     * Extract clean, punctuation-free search keywords from a visitor message
+     *
+     * @param string $text
+     * @return array
+     */
+    private function extract_search_keywords($text) {
+        $clean = strtolower((string) $text);
+        $clean = preg_replace('/[^\p{L}\p{N}\s-]/u', ' ', $clean);
+        $words = preg_split('/\s+/', trim($clean));
+
+        $stopwords = [
+            'hello', 'hi', 'hey', 'please', 'thanks', 'thank', 'can', 'could', 'would', 'should', 'will',
+            'do', 'does', 'did', 'have', 'has', 'had', 'be', 'is', 'are', 'was', 'were', 'am',
+            'you', 'your', 'yours', 'me', 'my', 'mine', 'we', 'our', 'us', 'they', 'their', 'them', 'it', 'its',
+            'the', 'a', 'an', 'and', 'or', 'but', 'if', 'of', 'in', 'on', 'at', 'to', 'for', 'from', 'with', 'by', 'into', 'about',
+            'what', 'which', 'who', 'where', 'when', 'why', 'how', 'this', 'that', 'these', 'those', 'there', 'here',
+            'any', 'some', 'all', 'more', 'most', 'very', 'really', 'just', 'like', 'good', 'best', 'nice', 'cool',
+            'i', 'want', 'need', 'looking', 'find', 'search', 'know', 'tell', 'show', 'give', 'get', 'see', 'help',
+            'recommend', 'suggest', 'buy', 'purchase', 'sell', 'selling', 'offer', 'offering', 'offers',
+            'product', 'products', 'item', 'items', 'stuff', 'things', 'store', 'shop', 'site', 'website', 'page',
+        ];
+
+        $keywords = [];
+        foreach ($words as $w) {
+            $w = trim($w, '-');
+            if (mb_strlen($w) >= 2 && !in_array($w, $stopwords, true)) {
+                $keywords[] = $w;
+            }
+        }
+
+        return array_values(array_unique($keywords));
+    }
+
+    /**
+     * Build a lightweight automatic site overview (product categories + top pages)
+     *
+     * @return string
+     */
+    private function get_site_overview_context() {
+        $lines = [];
+
+        if (taxonomy_exists('product_cat')) {
+            $cats = get_terms([
+                'taxonomy'   => 'product_cat',
+                'hide_empty' => true,
+                'number'     => 12,
+                'orderby'    => 'count',
+                'order'      => 'DESC',
+            ]);
+            if (!is_wp_error($cats) && !empty($cats)) {
+                $cat_names = [];
+                foreach ($cats as $cat) {
+                    if ($cat->slug !== 'uncategorized') {
+                        $cat_names[] = $cat->name;
+                    }
+                }
+                if (!empty($cat_names)) {
+                    $lines[] = 'Store Product Categories: ' . implode(', ', $cat_names);
+                }
+            }
+        }
+
+        $pages = get_posts([
+            'post_type'      => 'page',
+            'post_status'    => 'publish',
+            'posts_per_page' => 10,
+            'orderby'        => 'menu_order title',
+            'order'          => 'ASC',
+            'no_found_rows'  => true,
+        ]);
+        if (!empty($pages)) {
+            $page_list = [];
+            foreach ($pages as $pg) {
+                $page_list[] = $pg->post_title . ' (' . get_permalink($pg->ID) . ')';
+            }
+            $lines[] = 'Main Site Pages: ' . implode(', ', $page_list);
+        }
+
+        return implode("\n", $lines);
+    }
+
+    /**
+     * Fetch cleaned content of the exact page or product the visitor is currently viewing
+     *
+     * @param string $page_url
+     * @return string
+     */
+    private function get_current_page_content($page_url) {
+        if (empty($page_url) || !function_exists('url_to_postid')) {
+            return '';
+        }
+
+        $post_id = url_to_postid($page_url);
+        if (empty($post_id)) {
+            return '';
+        }
+
+        $post = get_post($post_id);
+        if (!$post || $post->post_status !== 'publish') {
+            return '';
+        }
+
+        if ($post->post_type === 'product' && function_exists('wc_get_product')) {
+            $product = wc_get_product($post_id);
+            if ($product) {
+                $price = html_entity_decode(wp_strip_all_tags($product->get_price_html()));
+                $stock = $product->is_in_stock() ? 'In Stock' : 'Out of Stock';
+                $desc  = wp_trim_words(wp_strip_all_tags($product->get_short_description() ?: $product->get_description()), 140, '...');
+                return "Currently Viewing Product: {$product->get_name()} | Price: {$price} | Status: {$stock}\nDescription: {$desc}";
+            }
+        }
+
+        $body = wp_strip_all_tags(strip_shortcodes($post->post_content));
+        $body = preg_replace('/\s+/', ' ', trim($body));
+        return wp_trim_words($body, 220, '...');
+    }
+
+    /**
      * Search published WordPress posts/pages/products matching the user query
      *
      * @param string $query
      * @return string
      */
     private function retrieve_site_context($query) {
-        $stopwords = ['hello', 'hi', 'hey', 'please', 'can', 'you', 'help', 'me', 'with', 'what', 'where', 'when', 'how', 'is', 'are', 'the', 'a', 'an', 'i', 'want', 'to', 'know', 'tell', 'about'];
-        $words = preg_split('/\s+/', strtolower($query));
-        $keywords = array_diff($words, $stopwords);
-        $search_term = !empty($keywords) ? implode(' ', array_slice($keywords, 0, 5)) : $query;
+        $keywords = $this->extract_search_keywords($query);
+        if (empty($keywords)) {
+            return '';
+        }
 
         $post_types = ['page', 'post'];
         if (post_type_exists('product')) {
             $post_types[] = 'product';
         }
 
-        $args = [
+        // Pass 1: Search combined keywords
+        $search_term = implode(' ', array_slice($keywords, 0, 4));
+        $search_query = new WP_Query([
             's'                   => $search_term,
             'post_type'           => $post_types,
             'post_status'         => 'publish',
-            'posts_per_page'      => 3,
+            'posts_per_page'      => 4,
             'no_found_rows'       => true,
             'ignore_sticky_posts' => true,
-        ];
+        ]);
 
-        $search_query = new WP_Query($args);
+        // Pass 2: If combined phrase had no hits, try individual keywords (longest/most specific first)
+        if (!$search_query->have_posts() && count($keywords) > 1) {
+            $sorted_kw = $keywords;
+            usort($sorted_kw, function ($a, $b) {
+                return mb_strlen($b) - mb_strlen($a);
+            });
+            foreach (array_slice($sorted_kw, 0, 3) as $kw) {
+                $search_query = new WP_Query([
+                    's'                   => $kw,
+                    'post_type'           => $post_types,
+                    'post_status'         => 'publish',
+                    'posts_per_page'      => 4,
+                    'no_found_rows'       => true,
+                    'ignore_sticky_posts' => true,
+                ]);
+                if ($search_query->have_posts()) {
+                    break;
+                }
+            }
+        }
+
         if (!$search_query->have_posts()) {
             return '';
         }
@@ -280,21 +456,88 @@ class WP_AI_Chatbot_LLM_Service {
             return [];
         }
 
-        $stopwords = ['hello', 'hi', 'hey', 'please', 'can', 'you', 'help', 'me', 'with', 'what', 'where', 'when', 'how', 'is', 'are', 'the', 'a', 'an', 'i', 'want', 'to', 'know', 'tell', 'about', 'recommend', 'show', 'looking', 'for', 'buy', 'purchase', 'product', 'products', 'items', 'item'];
-        $words = preg_split('/\s+/', strtolower($message));
-        $keywords = array_diff($words, $stopwords);
-        $search_term = !empty($keywords) ? implode(' ', array_slice($keywords, 0, 4)) : '';
+        $keywords = $this->extract_search_keywords($message);
+        $products = [];
 
-        if (empty($search_term)) {
-            return [];
+        // Pass 1: Combined clean keyword search
+        if (!empty($keywords)) {
+            $search_term = implode(' ', array_slice($keywords, 0, 3));
+            $products = wc_get_products([
+                'status'     => 'publish',
+                'limit'      => $limit,
+                's'          => $search_term,
+                'visibility' => 'catalog',
+            ]);
         }
 
-        $products = wc_get_products([
-            'status'     => 'publish',
-            'limit'      => $limit,
-            's'          => $search_term,
-            'visibility' => 'catalog',
-        ]);
+        // Pass 2: Individual keyword + singularized + category matching
+        if (empty($products) && !empty($keywords)) {
+            $sorted_kw = $keywords;
+            usort($sorted_kw, function ($a, $b) {
+                return mb_strlen($b) - mb_strlen($a);
+            });
+
+            foreach (array_slice($sorted_kw, 0, 4) as $kw) {
+                $candidates = [$kw];
+                // Basic singularization (e.g. hoodies -> hoodie, shirts -> shirt)
+                if (substr($kw, -3) === 'ies' && strlen($kw) > 4) {
+                    $candidates[] = substr($kw, 0, -3) . 'y';
+                } elseif (substr($kw, -1) === 's' && strlen($kw) > 3) {
+                    $candidates[] = substr($kw, 0, -1);
+                }
+
+                foreach ($candidates as $term) {
+                    $products = wc_get_products([
+                        'status'     => 'publish',
+                        'limit'      => $limit,
+                        's'          => $term,
+                        'visibility' => 'catalog',
+                    ]);
+                    if (!empty($products)) {
+                        break 2;
+                    }
+
+                    // Try matching a WooCommerce product category slug
+                    $cat = get_term_by('name', $term, 'product_cat');
+                    if (!$cat) {
+                        $cat = get_term_by('slug', sanitize_title($term), 'product_cat');
+                    }
+                    if ($cat && !is_wp_error($cat)) {
+                        $products = wc_get_products([
+                            'status'     => 'publish',
+                            'limit'      => $limit,
+                            'category'   => [$cat->slug],
+                            'visibility' => 'catalog',
+                        ]);
+                        if (!empty($products)) {
+                            break 2;
+                        }
+                    }
+                }
+            }
+        }
+
+        // Pass 3: General shopping / catalog browsing intent -> return featured or popular products
+        if (empty($products) && preg_match('/\b(product|products|shop|store|catalog|catalogue|sell|selling|buy|recommend|bestseller|best\s*seller|popular|featured|merch|collection|items|inventory|what\s+do\s+you\s+(have|offer|carry))\b/i', $message)) {
+            $products = wc_get_products([
+                'status'     => 'publish',
+                'limit'      => $limit,
+                'featured'   => true,
+                'stock_status' => 'instock',
+                'visibility' => 'catalog',
+            ]);
+
+            if (empty($products)) {
+                $products = wc_get_products([
+                    'status'       => 'publish',
+                    'limit'        => $limit,
+                    'orderby'      => 'popularity',
+                    'order'        => 'DESC',
+                    'stock_status' => 'instock',
+                    'visibility'   => 'catalog',
+                ]);
+            }
+        }
 
         if (empty($products)) {
             return [];
