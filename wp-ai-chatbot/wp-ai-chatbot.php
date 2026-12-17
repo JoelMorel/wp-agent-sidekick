@@ -3,7 +3,7 @@
  * Plugin Name:       Agent Sidekick – AI Assistant & Chatbot for WordPress
  * Plugin URI:        https://morelmedia.org
  * Description:       Lightweight, standalone AI Agent & Assistant for WordPress. Connects directly to Google Gemini, OpenAI, Groq, or an n8n webhook—no external server required.
- * Version:           1.9.0
+ * Version:           1.10.0
  * Author:            Morel Media
  * Author URI:        https://morelmedia.org
  * License:           GPL-2.0+
@@ -17,12 +17,13 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('WP_AI_CHATBOT_VERSION', '1.9.0');
+define('WP_AI_CHATBOT_VERSION', '1.10.0');
 define('WP_AI_CHATBOT_FILE', __FILE__);
 define('WP_AI_CHATBOT_PATH', plugin_dir_path(__FILE__));
 define('WP_AI_CHATBOT_URL', plugin_dir_url(__FILE__));
 
 // Require plugin classes
+require_once WP_AI_CHATBOT_PATH . 'includes/class-security.php';
 require_once WP_AI_CHATBOT_PATH . 'includes/class-llm-service.php';
 require_once WP_AI_CHATBOT_PATH . 'includes/class-api-handler.php';
 require_once WP_AI_CHATBOT_PATH . 'includes/class-admin-settings.php';
@@ -65,6 +66,89 @@ class WP_AI_Chatbot {
         add_action('woocommerce_update_product', [$this, 'clear_wc_catalog_cache']);
         add_action('trashed_post', [$this, 'clear_wc_catalog_cache']);
         add_action('deleted_post', [$this, 'clear_wc_catalog_cache']);
+
+        // WordPress GDPR / Privacy Tools hooks (Export & Erase Personal Data)
+        add_filter('wp_privacy_personal_data_exporters', [$this, 'register_privacy_exporter']);
+        add_filter('wp_privacy_personal_data_erasers', [$this, 'register_privacy_eraser']);
+    }
+
+    /**
+     * Register Captured Leads with WordPress Personal Data Exporter
+     */
+    public function register_privacy_exporter($exporters) {
+        $exporters['wp-ai-chatbot-leads'] = [
+            'exporter_friendly_name' => __('Agent Sidekick Captured Leads', 'wp-ai-chatbot'),
+            'callback'               => [$this, 'export_personal_data'],
+        ];
+        return $exporters;
+    }
+
+    public function export_personal_data($email_address, $page = 1) {
+        $email = strtolower(trim((string) $email_address));
+        $leads = get_option('wp_ai_chatbot_leads', []);
+        $export_items = [];
+
+        if (is_array($leads) && !empty($email)) {
+            foreach ($leads as $idx => $lead) {
+                if (strtolower(trim((string) ($lead['email'] ?? ''))) === $email) {
+                    $export_items[] = [
+                        'group_id'    => 'wp-ai-chatbot-leads',
+                        'group_label' => __('Agent Sidekick Captured Leads', 'wp-ai-chatbot'),
+                        'item_id'     => 'lead-' . $idx,
+                        'data'        => [
+                            ['name' => __('Date', 'wp-ai-chatbot'), 'value' => $lead['date'] ?? ''],
+                            ['name' => __('Name', 'wp-ai-chatbot'), 'value' => $lead['name'] ?? ''],
+                            ['name' => __('Email', 'wp-ai-chatbot'), 'value' => $lead['email'] ?? ''],
+                            ['name' => __('Phone', 'wp-ai-chatbot'), 'value' => $lead['phone'] ?? ''],
+                            ['name' => __('Inquiry / Notes', 'wp-ai-chatbot'), 'value' => $lead['notes'] ?? ''],
+                        ],
+                    ];
+                }
+            }
+        }
+
+        return [
+            'data' => $export_items,
+            'done' => true,
+        ];
+    }
+
+    /**
+     * Register Captured Leads with WordPress Personal Data Eraser
+     */
+    public function register_privacy_eraser($erasers) {
+        $erasers['wp-ai-chatbot-leads'] = [
+            'eraser_friendly_name' => __('Agent Sidekick Captured Leads', 'wp-ai-chatbot'),
+            'callback'             => [$this, 'erase_personal_data'],
+        ];
+        return $erasers;
+    }
+
+    public function erase_personal_data($email_address, $page = 1) {
+        $email = strtolower(trim((string) $email_address));
+        $leads = get_option('wp_ai_chatbot_leads', []);
+        $removed = false;
+
+        if (is_array($leads) && !empty($email)) {
+            $filtered = [];
+            foreach ($leads as $lead) {
+                if (strtolower(trim((string) ($lead['email'] ?? ''))) === $email) {
+                    $removed = true;
+                    continue;
+                }
+                $filtered[] = $lead;
+            }
+            if ($removed) {
+                update_option('wp_ai_chatbot_leads', $filtered);
+            }
+        }
+
+        return [
+            'items_removed'  => $removed,
+            'items_retained' => false,
+            'messages'       => [],
+            'done'           => true,
+        ];
     }
 
     /**

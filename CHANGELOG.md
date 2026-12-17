@@ -5,6 +5,18 @@ All notable changes to the **WP AI Chatbot** plugin will be documented in this f
 - **MINOR** (`0.X.0`): New functionality, features, or integrations added in a backwards-compatible manner.
 - **PATCH** (`0.0.X`): Backwards-compatible bug fixes, model updates, or performance improvements.
 
+## [1.10.0] - 2026-12-16
+
+### Security
+- **Fixed WooCommerce Order Lookup IDOR**: Added `WP_AI_Chatbot_Security::verify_order_ownership()` so order details and WISMO tracking cards are only revealed to store admins, the logged-in customer who owns the order, or guests who confirm the matching billing email address or ZIP/postal code.
+- **Prevented Rate-Limit Bypass & Cross-Site Quota Abuse**: Switched `get_client_ip()` to `REMOTE_ADDR` (ignoring spoofable `X-Forwarded-For` / `HTTP_CLIENT_IP` headers unless explicitly filtered via `wp_ai_chatbot_client_ip`) and added Same-Origin (`Origin` / `Referer`) enforcement on `/chat` and `/add-to-cart`.
+- **SSRF Protection on Outbound Requests**: Replaced all `wp_remote_post()` / `wp_remote_get()` calls with `wp_safe_remote_post()` / `wp_safe_remote_get()` and enforced `https://` for n8n and Slack/Discord webhook URLs.
+- **API Key Encryption at Rest & Masked Admin Inputs**: Added `AES-256-GCM` encryption (`WP_AI_Chatbot_Security`) derived from WordPress instance salts for Gemini, OpenAI, and Groq keys (transparently backwards-compatible with existing keys), and masked keys in the Admin Settings HTML so raw credentials are never echoed in page source.
+- **Defense-in-Depth Frontend Escaping**: Wrapped all dynamic product price, cart URL, and order tracking values in `escapeHtml()` and added `rel="noopener noreferrer"` on all external links.
+- **GDPR Privacy Tools & Clean Uninstall**: Added `uninstall.php` to remove all options, leads, and transients on deletion, and registered `wp_privacy_personal_data_exporters` and `wp_privacy_personal_data_erasers` for Captured Leads.
+
+---
+
 ## [1.9.0] - 2026-12-16
 
 ### Added

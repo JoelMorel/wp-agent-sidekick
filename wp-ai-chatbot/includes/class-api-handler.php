@@ -87,7 +87,7 @@ class WP_AI_Chatbot_API_Handler {
         register_rest_route(self::NAMESPACE, '/add-to-cart', [
             'methods'             => WP_REST_Server::CREATABLE,
             'callback'            => [$this, 'handle_add_to_cart'],
-            'permission_callback' => '__return_true',
+            'permission_callback' => [$this, 'check_same_origin'],
             'args'                => [
                 'product_id' => [
                     'required'          => true,
@@ -105,9 +105,37 @@ class WP_AI_Chatbot_API_Handler {
     }
 
     /**
+     * Enforce same-origin check on public REST endpoints to block cross-site abuse
+     */
+    public function check_same_origin(WP_REST_Request $request) {
+        $site_host = wp_parse_url(home_url(), PHP_URL_HOST);
+        $origin = $request->get_header('origin');
+        $referer = $request->get_header('referer');
+
+        if (!empty($origin)) {
+            $origin_host = wp_parse_url($origin, PHP_URL_HOST);
+            if ($origin_host && $site_host && strcasecmp($origin_host, $site_host) !== 0) {
+                return new WP_Error('rest_forbidden_origin', __('Cross-origin requests are not allowed.', 'wp-ai-chatbot'), ['status' => 403]);
+            }
+        } elseif (!empty($referer)) {
+            $referer_host = wp_parse_url($referer, PHP_URL_HOST);
+            if ($referer_host && $site_host && strcasecmp($referer_host, $site_host) !== 0) {
+                return new WP_Error('rest_forbidden_referer', __('Invalid request origin.', 'wp-ai-chatbot'), ['status' => 403]);
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * Check permission / rate limiting
      */
     public function check_permissions(WP_REST_Request $request) {
+        $origin_check = $this->check_same_origin($request);
+        if (is_wp_error($origin_check)) {
+            return $origin_check;
+        }
+
         $settings = get_option('wp_ai_chatbot_settings', []);
 
         // Rate limiting check
@@ -265,7 +293,7 @@ class WP_AI_Chatbot_API_Handler {
     public function notify_team_webhook($message, $history, $page_context) {
         $settings = get_option('wp_ai_chatbot_settings', []);
         $webhook_url = trim($settings['slack_discord_webhook'] ?? '');
-        if (empty($webhook_url) || !filter_var($webhook_url, FILTER_VALIDATE_URL)) {
+        if (empty($webhook_url) || !filter_var($webhook_url, FILTER_VALIDATE_URL) || stripos($webhook_url, 'https://') !== 0) {
             return;
         }
 
@@ -293,7 +321,7 @@ class WP_AI_Chatbot_API_Handler {
             ];
         }
 
-        wp_remote_post($webhook_url, [
+        wp_safe_remote_post($webhook_url, [
             'timeout' => 5,
             'headers' => ['Content-Type' => 'application/json; charset=utf-8'],
             'body'    => wp_json_encode($payload),
@@ -422,28 +450,19 @@ class WP_AI_Chatbot_API_Handler {
     }
 
     /**
-     * Get client IP reliably behind proxies/CDNs
+     * Get client IP safely using REMOTE_ADDR (prevents X-Forwarded-For rate-limit spoofing).
+     * Sites behind a trusted proxy/CDN can override via the 'wp_ai_chatbot_client_ip' filter.
      */
     private function get_client_ip() {
-        $keys = [
-            'HTTP_CF_CONNECTING_IP',
-            'HTTP_X_FORWARDED_FOR',
-            'HTTP_CLIENT_IP',
-            'REMOTE_ADDR',
-        ];
-
-        foreach ($keys as $key) {
-            if (!empty($_SERVER[$key])) {
-                $raw_ip = sanitize_text_field(wp_unslash($_SERVER[$key]));
-                $ips = explode(',', $raw_ip);
-                $ip = trim($ips[0]);
-                if (filter_var($ip, FILTER_VALIDATE_IP)) {
-                    return $ip;
-                }
+        $ip = '127.0.0.1';
+        if (!empty($_SERVER['REMOTE_ADDR'])) {
+            $raw_ip = sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR']));
+            if (filter_var($raw_ip, FILTER_VALIDATE_IP)) {
+                $ip = $raw_ip;
             }
         }
 
-        return '127.0.0.1';
+        return apply_filters('wp_ai_chatbot_client_ip', $ip);
     }
 
     /**

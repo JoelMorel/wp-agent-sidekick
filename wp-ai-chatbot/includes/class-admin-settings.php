@@ -121,20 +121,37 @@ class WP_AI_Chatbot_Admin_Settings {
     }
 
     public function sanitize_settings($input) {
+        $existing = get_option(self::OPTION_NAME, []);
         $clean = [];
         $clean['enabled']                  = !empty($input['enabled']) ? 1 : 0;
         $clean['provider']                 = in_array($input['provider'] ?? '', ['gemini', 'openai', 'groq', 'n8n']) ? $input['provider'] : 'gemini';
-        $clean['gemini_api_key']           = sanitize_text_field($input['gemini_api_key'] ?? '');
+
+        // Encrypt API keys at rest; leave blank on save to preserve existing encrypted key
+        foreach (['gemini_api_key', 'openai_api_key', 'groq_api_key'] as $key_field) {
+            $submitted = sanitize_text_field($input[$key_field] ?? '');
+            if (!empty($submitted)) {
+                $clean[$key_field] = class_exists('WP_AI_Chatbot_Security')
+                    ? WP_AI_Chatbot_Security::encrypt_secret($submitted)
+                    : $submitted;
+            } else {
+                $prev = $existing[$key_field] ?? '';
+                $clean[$key_field] = (class_exists('WP_AI_Chatbot_Security') && !empty($prev))
+                    ? WP_AI_Chatbot_Security::encrypt_secret($prev)
+                    : $prev;
+            }
+        }
+
         $allowed_gemini_models             = ['auto', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-2.0-flash-lite'];
         $clean['gemini_model']             = in_array($input['gemini_model'] ?? '', $allowed_gemini_models, true) ? $input['gemini_model'] : 'auto';
-        if (!empty($clean['gemini_api_key'])) {
-            delete_transient('wp_ai_gemini_active_model_' . md5($clean['gemini_api_key']));
+        $plain_gemini_key                  = class_exists('WP_AI_Chatbot_Security') ? WP_AI_Chatbot_Security::decrypt_secret($clean['gemini_api_key']) : $clean['gemini_api_key'];
+        if (!empty($plain_gemini_key)) {
+            delete_transient('wp_ai_gemini_active_model_' . md5($plain_gemini_key));
         }
-        $clean['openai_api_key']           = sanitize_text_field($input['openai_api_key'] ?? '');
         $clean['openai_model']             = sanitize_text_field($input['openai_model'] ?? 'gpt-4o-mini');
-        $clean['groq_api_key']             = sanitize_text_field($input['groq_api_key'] ?? '');
         $clean['groq_model']               = sanitize_text_field($input['groq_model'] ?? 'llama-3.3-70b-versatile');
-        $clean['n8n_webhook_url']          = esc_url_raw($input['n8n_webhook_url'] ?? '');
+
+        $raw_n8n                           = esc_url_raw($input['n8n_webhook_url'] ?? '', ['https']);
+        $clean['n8n_webhook_url']          = (stripos($raw_n8n, 'https://') === 0) ? $raw_n8n : '';
         $clean['system_prompt']            = sanitize_textarea_field($input['system_prompt'] ?? '');
         $clean['brand_voice']              = in_array($input['brand_voice'] ?? '', ['friendly', 'concierge', 'casual', 'professional'], true) ? $input['brand_voice'] : 'friendly';
         $clean['auto_learn_content']       = !empty($input['auto_learn_content']) ? 1 : 0;
@@ -151,7 +168,8 @@ class WP_AI_Chatbot_Admin_Settings {
         $clean['handoff_channel']          = in_array($input['handoff_channel'] ?? '', ['calendly', 'telegram', 'whatsapp', 'sms', 'phone', 'custom', 'email']) ? $input['handoff_channel'] : 'calendly';
         $clean['handoff_target']           = sanitize_text_field($input['handoff_target'] ?? '');
         $clean['handoff_button_label']     = sanitize_text_field($input['handoff_button_label'] ?? '');
-        $clean['slack_discord_webhook']    = esc_url_raw($input['slack_discord_webhook'] ?? '');
+        $raw_slack_webhook                 = esc_url_raw($input['slack_discord_webhook'] ?? '', ['https']);
+        $clean['slack_discord_webhook']    = (stripos($raw_slack_webhook, 'https://') === 0) ? $raw_slack_webhook : '';
         $clean['bot_title']                = sanitize_text_field($input['bot_title'] ?? 'Agent Sidekick');
         $clean['welcome_message']          = sanitize_text_field($input['welcome_message'] ?? 'Hello! How can I assist you today?');
         $clean['placeholder']              = sanitize_text_field($input['placeholder'] ?? 'Type your question...');
@@ -213,11 +231,12 @@ class WP_AI_Chatbot_Admin_Settings {
                         <tr class="provider-fields provider-gemini" style="<?php echo ($provider !== 'gemini') ? 'display:none;' : ''; ?>">
                             <th scope="row"><label for="gemini_api_key"><?php esc_html_e('Gemini API Key', 'wp-ai-chatbot'); ?></label></th>
                             <td>
-                                <input type="password" name="<?php echo self::OPTION_NAME; ?>[gemini_api_key]" id="gemini_api_key" value="<?php echo esc_attr($settings['gemini_api_key']); ?>" class="regular-text" autocomplete="off" />
+                                <?php $masked_gemini = class_exists('WP_AI_Chatbot_Security') ? WP_AI_Chatbot_Security::mask_secret($settings['gemini_api_key']) : ''; ?>
+                                <input type="password" name="<?php echo self::OPTION_NAME; ?>[gemini_api_key]" id="gemini_api_key" value="" placeholder="<?php echo esc_attr($masked_gemini ? $masked_gemini . ' (Encrypted & saved — leave blank to keep)' : 'Paste your Gemini API key'); ?>" class="regular-text" autocomplete="new-password" />
                                 <button type="button" class="button toggle-visibility" data-target="gemini_api_key"><?php esc_html_e('Show/Hide', 'wp-ai-chatbot'); ?></button>
                                 <p class="description">
                                     <?php printf(
-                                        __('Get a free API key at %s.', 'wp-ai-chatbot'),
+                                        __('Get a free API key at %s. Stored encrypted with AES-256-GCM and never exposed in page source.', 'wp-ai-chatbot'),
                                         '<a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Google AI Studio</a>'
                                     ); ?>
                                 </p>
@@ -241,9 +260,10 @@ class WP_AI_Chatbot_Admin_Settings {
                         <tr class="provider-fields provider-openai" style="<?php echo ($provider !== 'openai') ? 'display:none;' : ''; ?>">
                             <th scope="row"><label for="openai_api_key"><?php esc_html_e('OpenAI API Key', 'wp-ai-chatbot'); ?></label></th>
                             <td>
-                                <input type="password" name="<?php echo self::OPTION_NAME; ?>[openai_api_key]" id="openai_api_key" value="<?php echo esc_attr($settings['openai_api_key']); ?>" class="regular-text" autocomplete="off" />
+                                <?php $masked_openai = class_exists('WP_AI_Chatbot_Security') ? WP_AI_Chatbot_Security::mask_secret($settings['openai_api_key']) : ''; ?>
+                                <input type="password" name="<?php echo self::OPTION_NAME; ?>[openai_api_key]" id="openai_api_key" value="" placeholder="<?php echo esc_attr($masked_openai ? $masked_openai . ' (Encrypted & saved — leave blank to keep)' : 'Paste your OpenAI API key'); ?>" class="regular-text" autocomplete="new-password" />
                                 <button type="button" class="button toggle-visibility" data-target="openai_api_key"><?php esc_html_e('Show/Hide', 'wp-ai-chatbot'); ?></button>
-                                <p class="description"><?php esc_html_e('Get your API key at platform.openai.com', 'wp-ai-chatbot'); ?></p>
+                                <p class="description"><?php esc_html_e('Get your API key at platform.openai.com. Stored encrypted with AES-256-GCM.', 'wp-ai-chatbot'); ?></p>
                             </td>
                         </tr>
                         <tr class="provider-fields provider-openai" style="<?php echo ($provider !== 'openai') ? 'display:none;' : ''; ?>">
@@ -260,7 +280,8 @@ class WP_AI_Chatbot_Admin_Settings {
                         <tr class="provider-fields provider-groq" style="<?php echo ($provider !== 'groq') ? 'display:none;' : ''; ?>">
                             <th scope="row"><label for="groq_api_key"><?php esc_html_e('Groq API Key', 'wp-ai-chatbot'); ?></label></th>
                             <td>
-                                <input type="password" name="<?php echo self::OPTION_NAME; ?>[groq_api_key]" id="groq_api_key" value="<?php echo esc_attr($settings['groq_api_key']); ?>" class="regular-text" autocomplete="off" />
+                                <?php $masked_groq = class_exists('WP_AI_Chatbot_Security') ? WP_AI_Chatbot_Security::mask_secret($settings['groq_api_key']) : ''; ?>
+                                <input type="password" name="<?php echo self::OPTION_NAME; ?>[groq_api_key]" id="groq_api_key" value="" placeholder="<?php echo esc_attr($masked_groq ? $masked_groq . ' (Encrypted & saved — leave blank to keep)' : 'Paste your Groq API key'); ?>" class="regular-text" autocomplete="new-password" />
                                 <button type="button" class="button toggle-visibility" data-target="groq_api_key"><?php esc_html_e('Show/Hide', 'wp-ai-chatbot'); ?></button>
                                 <p class="description"><?php esc_html_e('Get your API key at console.groq.com', 'wp-ai-chatbot'); ?></p>
                             </td>

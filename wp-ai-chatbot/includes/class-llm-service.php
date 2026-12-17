@@ -47,6 +47,13 @@ class WP_AI_Chatbot_LLM_Service {
             'handoff_button_label'    => 'Connect with a Team Member',
             'slack_discord_webhook'   => '',
         ]);
+
+        // Decrypt API keys at rest transparently
+        if (class_exists('WP_AI_Chatbot_Security')) {
+            $this->settings['gemini_api_key'] = WP_AI_Chatbot_Security::decrypt_secret($this->settings['gemini_api_key']);
+            $this->settings['openai_api_key'] = WP_AI_Chatbot_Security::decrypt_secret($this->settings['openai_api_key']);
+            $this->settings['groq_api_key']   = WP_AI_Chatbot_Security::decrypt_secret($this->settings['groq_api_key']);
+        }
     }
 
     /**
@@ -54,9 +61,10 @@ class WP_AI_Chatbot_LLM_Service {
      *
      * @param string $message Current user message
      * @param array $page_context Page title and URL
+     * @param array $history Prior conversation turns (used for secure order ownership verification)
      * @return string
      */
-    public function build_full_system_prompt($message = '', $page_context = []) {
+    public function build_full_system_prompt($message = '', $page_context = [], $history = []) {
         $prompt = trim($this->settings['system_prompt']);
         $site_name = get_bloginfo('name');
         $site_desc = get_bloginfo('description');
@@ -167,13 +175,12 @@ class WP_AI_Chatbot_LLM_Service {
             }
         }
 
-        // 4. WooCommerce Order Status Lookup & Tracking (E-Commerce)
+        // 4. WooCommerce Order Status Lookup & Tracking (E-Commerce — ownership verified)
         if (!empty($this->settings['enable_wc_order_lookup']) && function_exists('wc_get_order') && !empty($message)) {
-            $order_context = $this->check_wc_order($message);
+            $order_context = $this->check_wc_order($message, $history);
             if (!empty($order_context)) {
                 $prompt .= "\n\n--- WOOCOMMERCE ORDER LOOKUP RESULT ---\n";
                 $prompt .= $order_context . "\n";
-                $prompt .= "Politely communicate this order status to the customer. Note: A live visual shipping timeline card is automatically rendered below your response, so reassure them and mention the progress card below.\n";
                 $prompt .= "--------------------------------------";
             }
         }
@@ -761,12 +768,13 @@ class WP_AI_Chatbot_LLM_Service {
     }
 
     /**
-     * Check WooCommerce order details if an order number is mentioned
+     * Check WooCommerce order details if an order number is mentioned (with ownership verification)
      *
      * @param string $message
+     * @param array  $history
      * @return string
      */
-    private function check_wc_order($message) {
+    private function check_wc_order($message, $history = []) {
         if (!function_exists('wc_get_order')) {
             return '';
         }
@@ -776,6 +784,10 @@ class WP_AI_Chatbot_LLM_Service {
             $order = wc_get_order($order_id);
 
             if ($order) {
+                if (class_exists('WP_AI_Chatbot_Security') && !WP_AI_Chatbot_Security::verify_order_ownership($order, $message, $history)) {
+                    return "Security verification required for Order #{$order_id}: Do NOT reveal any order details yet. Politely ask the customer to confirm the billing email address or ZIP/postal code used on the order so you can securely verify ownership and share their live tracking status.";
+                }
+
                 $status = wc_get_order_status_name($order->get_status());
                 $date = $order->get_date_created() ? $order->get_date_created()->date('F j, Y') : '';
                 $total = html_entity_decode(wp_strip_all_tags($order->get_formatted_order_total()));
@@ -799,7 +811,7 @@ class WP_AI_Chatbot_LLM_Service {
                     }
                 }
 
-                $output = "Order #{$order_id}:\n";
+                $output = "Order #{$order_id} (Ownership Verified):\n";
                 $output .= "- Current Status: {$status}\n";
                 if ($date) $output .= "- Date Placed: {$date}\n";
                 $output .= "- Total: {$total}\n";
@@ -808,6 +820,7 @@ class WP_AI_Chatbot_LLM_Service {
                 if ($tracking_info) {
                     $output .= "- Tracking Details: {$tracking_info}\n";
                 }
+                $output .= "Politely communicate this order status to the customer. Note: A live visual shipping timeline card is automatically rendered below your response, so reassure them and mention the progress card below.";
                 return $output;
             }
         }
@@ -992,16 +1005,32 @@ class WP_AI_Chatbot_LLM_Service {
      * @param string $message
      * @return array|null
      */
-    public function get_order_tracking_data($message) {
+    public function get_order_tracking_data($message, $history = []) {
         if (!function_exists('wc_get_order') || empty($this->settings['enable_wc_order_lookup']) || empty($this->settings['enable_wc_order_stepper'])) {
             return null;
         }
 
+        // Also check recent history if the visitor just replied with their email/ZIP after mentioning an order #
+        $order_id = 0;
         if (preg_match('/\b(?:order\s*#?|#)\s*([0-9]{2,8})\b/i', $message, $matches)) {
             $order_id = intval($matches[1]);
+        } elseif (!empty($history) && is_array($history)) {
+            foreach (array_reverse(array_slice($history, -4)) as $turn) {
+                if (($turn['role'] ?? '') === 'user' && preg_match('/\b(?:order\s*#?|#)\s*([0-9]{2,8})\b/i', $turn['content'] ?? '', $h_matches)) {
+                    $order_id = intval($h_matches[1]);
+                    break;
+                }
+            }
+        }
+
+        if ($order_id > 0) {
             $order = wc_get_order($order_id);
 
             if ($order) {
+                // Strictly verify ownership before returning any order data or WISMO card
+                if (class_exists('WP_AI_Chatbot_Security') && !WP_AI_Chatbot_Security::verify_order_ownership($order, $message, $history)) {
+                    return null;
+                }
                 $status = $order->get_status();
                 $status_label = wc_get_order_status_name($status);
                 $total = html_entity_decode(wp_strip_all_tags($order->get_formatted_order_total()));
@@ -1152,7 +1181,7 @@ class WP_AI_Chatbot_LLM_Service {
 
         // Retrieve matching rich products and order tracking data
         $products = $this->get_matching_products($message);
-        $order_tracking = $this->get_order_tracking_data($message);
+        $order_tracking = $this->get_order_tracking_data($message, $history);
 
         return [
             'reply'             => $reply,
@@ -1200,7 +1229,7 @@ class WP_AI_Chatbot_LLM_Service {
             ]
         ];
 
-        $full_system_prompt = $this->build_full_system_prompt($message, $page_context);
+        $full_system_prompt = $this->build_full_system_prompt($message, $page_context, $history);
         if (!empty($full_system_prompt)) {
             $payload['system_instruction'] = [
                 'parts' => [
@@ -1257,7 +1286,7 @@ class WP_AI_Chatbot_LLM_Service {
                 }
             }
 
-            $response = wp_remote_post($url, [
+            $response = wp_safe_remote_post($url, [
                 'timeout' => 30,
                 'headers' => ['Content-Type' => 'application/json; charset=utf-8'],
                 'body'    => wp_json_encode($payload_to_send),
@@ -1423,7 +1452,7 @@ class WP_AI_Chatbot_LLM_Service {
         ];
 
         foreach ($endpoints as $url) {
-            $res = wp_remote_get($url, ['timeout' => 10]);
+            $res = wp_safe_remote_get($url, ['timeout' => 10]);
             if (!is_wp_error($res) && wp_remote_retrieve_response_code($res) === 200) {
                 $data = json_decode(wp_remote_retrieve_body($res), true);
                 if (!empty($data['models']) && is_array($data['models'])) {
@@ -1455,7 +1484,7 @@ class WP_AI_Chatbot_LLM_Service {
         $url = 'https://api.openai.com/v1/chat/completions';
 
         $messages = [];
-        $full_system_prompt = $this->build_full_system_prompt($message, $page_context);
+        $full_system_prompt = $this->build_full_system_prompt($message, $page_context, $history);
         if (!empty($full_system_prompt)) {
             $messages[] = [
                 'role'    => 'system',
@@ -1486,7 +1515,7 @@ class WP_AI_Chatbot_LLM_Service {
             'max_tokens'  => 1200,
         ];
 
-        $response = wp_remote_post($url, [
+        $response = wp_safe_remote_post($url, [
             'timeout' => 30,
             'headers' => [
                 'Content-Type'  => 'application/json; charset=utf-8',
@@ -1529,7 +1558,7 @@ class WP_AI_Chatbot_LLM_Service {
         $url = 'https://api.groq.com/openai/v1/chat/completions';
 
         $messages = [];
-        $full_system_prompt = $this->build_full_system_prompt($message, $page_context);
+        $full_system_prompt = $this->build_full_system_prompt($message, $page_context, $history);
         if (!empty($full_system_prompt)) {
             $messages[] = [
                 'role'    => 'system',
@@ -1560,7 +1589,7 @@ class WP_AI_Chatbot_LLM_Service {
             'max_tokens'  => 1200,
         ];
 
-        $response = wp_remote_post($url, [
+        $response = wp_safe_remote_post($url, [
             'timeout' => 30,
             'headers' => [
                 'Content-Type'  => 'application/json; charset=utf-8',
@@ -1613,7 +1642,7 @@ class WP_AI_Chatbot_LLM_Service {
             'site_url'      => home_url(),
         ];
 
-        $response = wp_remote_post($webhook_url, [
+        $response = wp_safe_remote_post($webhook_url, [
             'timeout' => 45,
             'headers' => [
                 'Content-Type' => 'application/json; charset=utf-8',

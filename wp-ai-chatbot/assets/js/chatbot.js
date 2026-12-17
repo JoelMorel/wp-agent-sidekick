@@ -391,7 +391,7 @@
                     <div class="wp-ai-product-info">
                         <a href="${escapeHtml(p.permalink)}" class="wp-ai-product-name" target="_blank" rel="noopener">${escapeHtml(p.name)}</a>
                         <div class="wp-ai-product-pricing">
-                            <span class="wp-ai-product-price">${p.price}</span>
+                            <span class="wp-ai-product-price">${escapeHtml(p.price)}</span>
                             ${starsHtml}
                         </div>
                         <span class="wp-ai-product-stock ${p.in_stock ? 'wp-ai-in-stock' : 'wp-ai-out-stock'}">${escapeHtml(p.stock_badge)}</span>
@@ -440,7 +440,7 @@
             if (data.success) {
                 btn.classList.add('wp-ai-btn-added');
                 var cUrl = data.cart_url || cartUrl || '/cart';
-                btn.innerHTML = `<a href="${cUrl}" class="wp-ai-cart-success-link" target="_blank">✓ Added! View Cart ➔</a>`;
+                btn.innerHTML = `<a href="${escapeHtml(cUrl)}" class="wp-ai-cart-success-link" target="_blank" rel="noopener noreferrer">✓ Added! View Cart ➔</a>`;
 
                 // If jQuery and WooCommerce fragments exist, trigger standard update
                 if (window.jQuery && window.jQuery(document.body)) {
@@ -501,17 +501,17 @@
             <div class="wp-ai-order-header">
                 <div class="wp-ai-order-title">
                     <span class="wp-ai-order-box-icon">📦</span>
-                    <strong>Order #${tracking.order_id}</strong>
+                    <strong>Order #${escapeHtml(tracking.order_id)}</strong>
                 </div>
-                <span class="wp-ai-order-status-badge ${badgeClass}">${escapeHtml(tracking.status_label)}</span>
+                <span class="wp-ai-order-status-badge ${escapeHtml(badgeClass)}">${escapeHtml(tracking.status_label)}</span>
             </div>
             <div class="wp-ai-order-submeta">
-                <span>Total: <strong>${tracking.total}</strong> (${tracking.item_count} items)</span>
+                <span>Total: <strong>${escapeHtml(tracking.total)}</strong> (${escapeHtml(tracking.item_count)} items)</span>
                 <span>${escapeHtml(tracking.date_created)}</span>
             </div>
             ${stepsHtml}
             ${trackBtnHtml}
-            ${tracking.view_url ? `<a href="${escapeHtml(tracking.view_url)}" target="_blank" class="wp-ai-order-receipt-link">View Full Order Receipt</a>` : ''}
+            ${tracking.view_url ? `<a href="${escapeHtml(tracking.view_url)}" target="_blank" rel="noopener noreferrer" class="wp-ai-order-receipt-link">View Full Order Receipt</a>` : ''}
         `;
 
         row.appendChild(card);

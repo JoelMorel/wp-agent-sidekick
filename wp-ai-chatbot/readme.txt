@@ -5,7 +5,7 @@ Tags: chatbot, ai assistant, chat, woocommerce, customer support
 Requires at least: 5.8
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.9.0
+Stable tag: 1.10.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -110,6 +110,12 @@ Captured leads are logged under **Agent Sidekick → Captured Leads** in the Wor
 
 == Changelog ==
 
+= 1.10.0 =
+* Security: Added WooCommerce order ownership verification (logged-in customer ID or billing email/ZIP match) to prevent unauthorized order lookups (IDOR).
+* Security: Encrypted stored AI API keys at rest using AES-256-GCM and masked credentials in WP Admin so raw keys are never rendered in HTML.
+* Security: Hardened IP rate limiting against X-Forwarded-For spoofing, added Same-Origin enforcement on public REST endpoints, and switched outbound calls to wp_safe_remote_* with HTTPS webhook validation.
+* Privacy: Added clean uninstall.php cleanup, WordPress Personal Data Exporter/Eraser hooks for Captured Leads, and defense-in-depth JS escaping.
+
 = 1.9.0 =
 * Added privacy-first human-like context upgrades (zero cross-page tracking): store local date/time awareness, live WooCommerce cart awareness, in-stock product variations & review highlights on product pages.
 * Added Brand Voice presets (Friendly, Casual DTC, Luxury Concierge, Direct Professional) with anti-robot conversational rules.
@@ -159,5 +165,5 @@ Captured leads are logged under **Agent Sidekick → Captured Leads** in the Wor
 
 == Upgrade Notice ==
 
-= 1.9.0 =
-Version 1.9.0 adds Brand Voice presets, live store time & cart awareness, in-stock product variations & review highlights, and page-aware starter suggestions.
+= 1.10.0 =
+Important security & privacy release: adds order ownership verification, AES-256-GCM API key encryption, SSRF/rate-limit hardening, and WordPress GDPR privacy hooks.
