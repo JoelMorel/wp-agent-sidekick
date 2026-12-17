@@ -3,7 +3,7 @@
  * Plugin Name:       Agent Sidekick – AI Assistant & Chatbot for WordPress
  * Plugin URI:        https://morelmedia.org
  * Description:       Lightweight, standalone AI Agent & Assistant for WordPress. Connects directly to Google Gemini, OpenAI, Groq, or an n8n webhook—no external server required.
- * Version:           1.7.2
+ * Version:           1.8.0
  * Author:            Morel Media
  * Author URI:        https://morelmedia.org
  * License:           GPL-2.0+
@@ -17,7 +17,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('WP_AI_CHATBOT_VERSION', '1.7.2');
+define('WP_AI_CHATBOT_VERSION', '1.8.0');
 define('WP_AI_CHATBOT_FILE', __FILE__);
 define('WP_AI_CHATBOT_PATH', plugin_dir_path(__FILE__));
 define('WP_AI_CHATBOT_URL', plugin_dir_url(__FILE__));
@@ -59,6 +59,19 @@ class WP_AI_Chatbot {
 
         // Register Shortcode
         add_shortcode('wp_ai_chat', [$this, 'render_shortcode']);
+
+        // Auto-clear cached WooCommerce catalog index when products change
+        add_action('save_post_product', [$this, 'clear_wc_catalog_cache']);
+        add_action('woocommerce_update_product', [$this, 'clear_wc_catalog_cache']);
+        add_action('trashed_post', [$this, 'clear_wc_catalog_cache']);
+        add_action('deleted_post', [$this, 'clear_wc_catalog_cache']);
+    }
+
+    /**
+     * Clear cached WooCommerce compact catalog index transient
+     */
+    public function clear_wc_catalog_cache() {
+        delete_transient('wp_ai_wc_catalog_index');
     }
 
     /**

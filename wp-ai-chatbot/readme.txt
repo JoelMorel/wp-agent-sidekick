@@ -5,7 +5,7 @@ Tags: chatbot, ai assistant, chat, woocommerce, customer support
 Requires at least: 5.8
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.7.2
+Stable tag: 1.8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -110,6 +110,10 @@ Captured leads are logged under **Agent Sidekick → Captured Leads** in the Wor
 
 == Changelog ==
 
+= 1.8.0 =
+* Added 1-Click "Auto-Scan My Site" button in Settings to crawl key WordPress pages and generate an editable Business Brief & FAQ using the user's own BYOK API key.
+* Added Compact WooCommerce Full-Catalog Index (cached up to 150 products, auto-refreshed on product edits) for accurate budget filtering, comparisons, and store-wide recommendations.
+
 = 1.7.2 =
 * Upgraded site context and WooCommerce product matching with punctuation stripping, singularized keyword & category fallback, and general shopping intent detection ("what do you sell", "bestsellers", "show me products").
 * Automatically injects the current page or product body content and a lightweight site overview (store categories & main pages) into the AI prompt for grounded, non-generic replies.
@@ -145,5 +149,5 @@ Captured leads are logged under **Agent Sidekick → Captured Leads** in the Wor
 
 == Upgrade Notice ==
 
-= 1.7.0 =
-Version 1.7.0 introduces the adaptive Liquid / Spatial Glass UI that automatically matches each visitor's Light or Dark OS/browser theme.
+= 1.8.0 =
+Version 1.8.0 adds 1-Click "Auto-Scan My Site" knowledge generation and a cached Compact WooCommerce Catalog Index for richer, store-aware AI responses.

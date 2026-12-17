@@ -97,6 +97,7 @@ class WP_AI_Chatbot_Admin_Settings {
             'lead_notification_email' => get_option('admin_email'),
             'enable_wc_product_search'=> 1,
             'enable_wc_rich_cards'    => 1,
+            'enable_wc_catalog_index' => 1,
             'enable_wc_order_lookup'  => 1,
             'enable_wc_order_stepper' => 1,
             'enable_human_handoff'    => 1,
@@ -139,7 +140,9 @@ class WP_AI_Chatbot_Admin_Settings {
         $clean['lead_notification_email']  = sanitize_email($input['lead_notification_email'] ?? get_option('admin_email'));
         $clean['enable_wc_product_search'] = !empty($input['enable_wc_product_search']) ? 1 : 0;
         $clean['enable_wc_rich_cards']     = !empty($input['enable_wc_rich_cards']) ? 1 : 0;
+        $clean['enable_wc_catalog_index']  = !empty($input['enable_wc_catalog_index']) ? 1 : 0;
         $clean['enable_wc_order_lookup']   = !empty($input['enable_wc_order_lookup']) ? 1 : 0;
+        delete_transient('wp_ai_wc_catalog_index');
         $clean['enable_wc_order_stepper']  = !empty($input['enable_wc_order_stepper']) ? 1 : 0;
         $clean['enable_human_handoff']     = !empty($input['enable_human_handoff']) ? 1 : 0;
         $clean['handoff_channel']          = in_array($input['handoff_channel'] ?? '', ['calendly', 'telegram', 'whatsapp', 'sms', 'phone', 'custom', 'email']) ? $input['handoff_channel'] : 'calendly';
@@ -305,8 +308,14 @@ class WP_AI_Chatbot_Admin_Settings {
                         <tr>
                             <th scope="row"><label for="knowledge_base"><?php esc_html_e('Business Info & FAQs', 'wp-ai-chatbot'); ?></label></th>
                             <td>
-                                <textarea name="<?php echo self::OPTION_NAME; ?>[knowledge_base]" id="knowledge_base" rows="5" class="large-text"><?php echo esc_textarea($settings['knowledge_base']); ?></textarea>
-                                <p class="description"><?php esc_html_e('Paste any specific business guidelines, FAQs, business hours, store policies, or pricing you want the chatbot to always know.', 'wp-ai-chatbot'); ?></p>
+                                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap;">
+                                    <button type="button" id="btn-scan-site" class="button button-secondary">
+                                        ✨ <?php esc_html_e('Auto-Scan My Site', 'wp-ai-chatbot'); ?>
+                                    </button>
+                                    <span id="scan-site-status" style="font-size: 12.5px; font-weight: 500;"></span>
+                                </div>
+                                <textarea name="<?php echo self::OPTION_NAME; ?>[knowledge_base]" id="knowledge_base" rows="8" class="large-text"><?php echo esc_textarea($settings['knowledge_base']); ?></textarea>
+                                <p class="description"><?php esc_html_e('Click "Auto-Scan My Site" to automatically read your key pages and build a structured Business Brief & FAQ using your saved API key—or type/edit your hours, policies, and pricing manually.', 'wp-ai-chatbot'); ?></p>
                             </td>
                         </tr>
                         <tr>
@@ -374,6 +383,16 @@ class WP_AI_Chatbot_Admin_Settings {
                                     <strong><?php esc_html_e('Display rich product cards with 1-click "Add to Cart" (DigitalGenius style)', 'wp-ai-chatbot'); ?></strong>
                                 </label>
                                 <p class="description"><?php esc_html_e('Renders visual product cards directly inside the chat with thumbnail, live price, stock badge, and instant AJAX "Add to Cart" button.', 'wp-ai-chatbot'); ?></p>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th scope="row"><?php esc_html_e('Compact Catalog Index', 'wp-ai-chatbot'); ?></th>
+                            <td>
+                                <label>
+                                    <input type="checkbox" name="<?php echo self::OPTION_NAME; ?>[enable_wc_catalog_index]" value="1" <?php checked($settings['enable_wc_catalog_index'] ?? 1, 1); ?> />
+                                    <strong><?php esc_html_e('Include compact full-catalog index in AI context (up to 150 products)', 'wp-ai-chatbot'); ?></strong>
+                                </label>
+                                <p class="description"><?php esc_html_e('Caches a lightweight 1-line-per-product index (auto-refreshed when you edit products) so the AI can accurately compare items, filter by budget (e.g. "under $30"), and recommend across your entire store.', 'wp-ai-chatbot'); ?></p>
                             </td>
                         </tr>
                         <tr>
@@ -707,6 +726,46 @@ class WP_AI_Chatbot_Admin_Settings {
                     statusEl.style.color = '#dc3232';
                 });
             });
+
+            // Auto-Scan My Site AJAX
+            const scanBtn = document.getElementById('btn-scan-site');
+            const scanStatusEl = document.getElementById('scan-site-status');
+            const kbTextarea = document.getElementById('knowledge_base');
+            if (scanBtn && kbTextarea) {
+                scanBtn.addEventListener('click', function() {
+                    if (kbTextarea.value.trim().length > 0 && !confirm('Replace the current Business Info & FAQs with an AI-generated summary of your website? (You can still review and edit before saving.)')) {
+                        return;
+                    }
+                    scanBtn.disabled = true;
+                    scanStatusEl.textContent = 'Scanning your pages and generating brief...';
+                    scanStatusEl.style.color = '#555';
+
+                    fetch('<?php echo esc_url(rest_url('wp-ai-chatbot/v1/scan-site')); ?>', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-WP-Nonce': '<?php echo wp_create_nonce('wp_rest'); ?>'
+                        }
+                    })
+                    .then(function(res) { return res.json(); })
+                    .then(function(data) {
+                        scanBtn.disabled = false;
+                        if (data.success && data.brief) {
+                            kbTextarea.value = data.brief;
+                            scanStatusEl.textContent = '✓ Scanned ' + (data.pages_scanned || 0) + ' pages! Review below and click Save Settings.';
+                            scanStatusEl.style.color = '#46b450';
+                        } else {
+                            scanStatusEl.textContent = '✗ ' + (data.message || 'Scan failed. Make sure your API key is saved first.');
+                            scanStatusEl.style.color = '#dc3232';
+                        }
+                    })
+                    .catch(function(err) {
+                        scanBtn.disabled = false;
+                        scanStatusEl.textContent = '✗ Network error: ' + err.message;
+                        scanStatusEl.style.color = '#dc3232';
+                    });
+                });
+            }
 
             // Clear Leads AJAX
             const clearLeadsBtn = document.getElementById('btn-clear-leads');

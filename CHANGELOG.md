@@ -5,6 +5,19 @@ All notable changes to the **WP AI Chatbot** plugin will be documented in this f
 - **MINOR** (`0.X.0`): New functionality, features, or integrations added in a backwards-compatible manner.
 - **PATCH** (`0.0.X`): Backwards-compatible bug fixes, model updates, or performance improvements.
 
+## [1.8.0] - 2026-12-16
+
+### Added
+- **1-Click "Auto-Scan My Site" Knowledge Generator (BYOK)**:
+  - Added an **✨ Auto-Scan My Site** button under **Agent Sidekick ➔ Settings ➔ Section 2 (Business Info & FAQs)**.
+  - Crawls your top 10 high-value published WordPress pages (Home, About, Services, Pricing, Shipping/Returns, FAQ, Contact) and store categories, then uses your saved BYOK API key to generate a clean, editable Business Brief & FAQ in one click via `POST /wp-json/wp-ai-chatbot/v1/scan-site`.
+- **Compact WooCommerce Full-Catalog Index**:
+  - Automatically builds and caches a lightweight 1-line-per-product index (`Name | Price | Category | Stock | Short Spec`) for up to 150 published WooCommerce products (cached for 12 hours and auto-invalidated on product save/update/delete).
+  - Enables accurate cross-catalog comparisons, budget filtering (*"under \$30"*), and recommendations with zero external vector databases.
+  - Added a **Compact Catalog Index** toggle under **Section 4 (WooCommerce & E-Commerce Store)**.
+
+---
+
 ## [1.7.2] - 2026-12-16
 
 ### Improved

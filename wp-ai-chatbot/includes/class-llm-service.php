@@ -39,6 +39,7 @@ class WP_AI_Chatbot_LLM_Service {
             'enable_wc_order_stepper' => 1,
             'enable_wc_product_search'=> 1,
             'enable_wc_rich_cards'    => 1,
+            'enable_wc_catalog_index' => 1,
             'enable_human_handoff'    => 1,
             'handoff_channel'         => 'calendly',
             'handoff_target'          => '',
@@ -106,7 +107,18 @@ class WP_AI_Chatbot_LLM_Service {
             }
         }
 
-        // 3b. Matching WooCommerce Products (synced with interactive rich cards rendered below reply)
+        // 3b. Compact WooCommerce Full-Catalog Index (cached up to 150 products for accurate comparisons & price filtering)
+        if (!empty($this->settings['enable_wc_catalog_index']) && function_exists('wc_get_products')) {
+            $catalog_index = $this->get_compact_wc_catalog_index();
+            if (!empty($catalog_index)) {
+                $prompt .= "\n\n--- STORE PRODUCT CATALOG INDEX ---\n";
+                $prompt .= $catalog_index;
+                $prompt .= "\nUse this catalog to accurately answer questions about prices, comparisons, budget recommendations, categories, and availability.\n";
+                $prompt .= "-----------------------------------";
+            }
+        }
+
+        // 3c. Matching WooCommerce Products (synced with interactive rich cards rendered below reply)
         if (!empty($this->settings['enable_wc_product_search']) && !empty($message)) {
             $matched_products = $this->get_matching_products($message, 3);
             if (!empty($matched_products)) {
@@ -251,6 +263,192 @@ class WP_AI_Chatbot_LLM_Service {
         }
 
         return implode("\n", $lines);
+    }
+
+    /**
+     * Build and cache a compact 1-line-per-product WooCommerce catalog index (up to 150 products)
+     *
+     * @param bool $force_refresh
+     * @return string
+     */
+    public function get_compact_wc_catalog_index($force_refresh = false) {
+        if (!function_exists('wc_get_products')) {
+            return '';
+        }
+
+        $cache_key = 'wp_ai_wc_catalog_index';
+        if (!$force_refresh) {
+            $cached = get_transient($cache_key);
+            if (is_string($cached) && !empty($cached)) {
+                return $cached;
+            }
+        }
+
+        $products = wc_get_products([
+            'status'     => 'publish',
+            'limit'      => 150,
+            'orderby'    => 'menu_order title',
+            'order'      => 'ASC',
+            'visibility' => 'catalog',
+        ]);
+
+        if (empty($products)) {
+            return '';
+        }
+
+        $lines = [];
+        foreach ($products as $p) {
+            $name = wp_strip_all_tags($p->get_name());
+            $price = html_entity_decode(wp_strip_all_tags($p->get_price_html()));
+            $stock = $p->is_in_stock() ? 'In Stock' : 'Out of Stock';
+
+            $cat_terms = get_the_terms($p->get_id(), 'product_cat');
+            $cats = [];
+            if (!empty($cat_terms) && !is_wp_error($cat_terms)) {
+                foreach ($cat_terms as $t) {
+                    if ($t->slug !== 'uncategorized') {
+                        $cats[] = $t->name;
+                    }
+                }
+            }
+            $cat_str = !empty($cats) ? implode('/', array_slice($cats, 0, 2)) : 'General';
+
+            $raw_desc = $p->get_short_description() ?: $p->get_description();
+            $short_desc = wp_trim_words(preg_replace('/\s+/', ' ', wp_strip_all_tags($raw_desc)), 14, '...');
+
+            $line = sprintf('• %s | %s | %s | %s', $name, $price ?: 'N/A', $cat_str, $stock);
+            if (!empty($short_desc)) {
+                $line .= ' | ' . $short_desc;
+            }
+            $lines[] = $line;
+        }
+
+        $index = implode("\n", $lines);
+        set_transient($cache_key, $index, 12 * HOUR_IN_SECONDS);
+        return $index;
+    }
+
+    /**
+     * 1-Click Auto-Scan: Crawl key published WordPress pages & store categories and summarize
+     * into a structured Business Info & FAQs brief using the user's configured BYOK AI provider.
+     *
+     * @return array ['brief' => string, 'pages_scanned' => int]
+     * @throws Exception
+     */
+    public function generate_site_knowledge_brief() {
+        $site_name = get_bloginfo('name');
+        $site_desc = get_bloginfo('description');
+        $home_url  = home_url();
+
+        $all_pages = get_posts([
+            'post_type'      => 'page',
+            'post_status'    => 'publish',
+            'posts_per_page' => 25,
+            'orderby'        => 'menu_order title',
+            'order'          => 'ASC',
+            'no_found_rows'  => true,
+        ]);
+
+        // Prioritize high-value pages (Home, About, Services, Pricing, FAQ, Shipping, Returns, Contact)
+        $priority_pattern = '/\b(home|about|service|pricing|price|plan|faq|help|support|shipping|return|refund|exchange|policy|contact|shop|store)\b/i';
+        $front_page_id = (int) get_option('page_on_front');
+
+        usort($all_pages, function ($a, $b) use ($priority_pattern, $front_page_id) {
+            $score_a = ($a->ID === $front_page_id ? 3 : 0) + (preg_match($priority_pattern, $a->post_title . ' ' . $a->post_name) ? 2 : 0);
+            $score_b = ($b->ID === $front_page_id ? 3 : 0) + (preg_match($priority_pattern, $b->post_title . ' ' . $b->post_name) ? 2 : 0);
+            return $score_b <=> $score_a;
+        });
+
+        $selected_pages = array_slice($all_pages, 0, 10);
+        $corpus_parts = [];
+        $corpus_parts[] = "Website Name: {$site_name}\nWebsite URL: {$home_url}" . ($site_desc ? "\nTagline: {$site_desc}" : '');
+
+        $overview = $this->get_site_overview_context();
+        if (!empty($overview)) {
+            $corpus_parts[] = $overview;
+        }
+
+        $pages_scanned = 0;
+        foreach ($selected_pages as $pg) {
+            $text = wp_strip_all_tags(strip_shortcodes($pg->post_content));
+            $text = preg_replace('/\s+/', ' ', trim($text));
+            if (empty($text)) {
+                continue;
+            }
+            $excerpt = wp_trim_words($text, 300, '...');
+            $corpus_parts[] = "=== PAGE: {$pg->post_title} ({$pg->post_name}) ===\n{$excerpt}";
+            $pages_scanned++;
+        }
+
+        // Include a small sample of top products if WooCommerce is active
+        if (function_exists('wc_get_products')) {
+            $sample_products = wc_get_products([
+                'status'     => 'publish',
+                'limit'      => 15,
+                'orderby'    => 'popularity',
+                'order'      => 'DESC',
+                'visibility' => 'catalog',
+            ]);
+            if (!empty($sample_products)) {
+                $prod_lines = [];
+                foreach ($sample_products as $sp) {
+                    $prod_lines[] = '- ' . $sp->get_name() . ' (' . html_entity_decode(wp_strip_all_tags($sp->get_price_html())) . ')';
+                }
+                $corpus_parts[] = "=== TOP STORE PRODUCTS ===\n" . implode("\n", $prod_lines);
+            }
+        }
+
+        $corpus = implode("\n\n", $corpus_parts);
+
+        $scan_prompt = "You are creating a concise, factual Business Knowledge Base & FAQ sheet for a WordPress AI customer support chatbot.\n"
+            . "Read the scraped website content below and distill ONLY verified facts (never invent prices, hours, emails, or policies that aren't present).\n"
+            . "Output plain text (no markdown code fences) organized with these clear headings (omit any section with no info):\n"
+            . "Business Overview:\n"
+            . "Services / Products Offered:\n"
+            . "Pricing & Packages:\n"
+            . "Shipping, Returns & Policies:\n"
+            . "Contact & Business Hours:\n"
+            . "Key FAQs:\n\n"
+            . "Keep the entire brief concise (under 350 words) and easy for a site owner to review and edit.\n\n"
+            . "--- WEBSITE CONTENT ---\n"
+            . $corpus;
+
+        // Temporarily override system prompt for a clean extraction call
+        $original_settings = $this->settings;
+        $this->settings['system_prompt'] = 'You are an expert technical writer extracting structured business knowledge from website pages.';
+        $this->settings['auto_learn_content'] = 0;
+        $this->settings['knowledge_base'] = '';
+        $this->settings['enable_wc_catalog_index'] = 0;
+        $this->settings['enable_wc_product_search'] = 0;
+        $this->settings['enable_wc_order_lookup'] = 0;
+        $this->settings['enable_lead_capture'] = 0;
+        $this->settings['enable_human_handoff'] = 0;
+
+        try {
+            $provider = $this->settings['provider'];
+            switch ($provider) {
+                case 'openai':
+                    $brief = $this->call_openai($scan_prompt, [], []);
+                    break;
+                case 'groq':
+                    $brief = $this->call_groq($scan_prompt, [], []);
+                    break;
+                case 'n8n':
+                    $brief = $this->call_n8n($scan_prompt, [], []);
+                    break;
+                case 'gemini':
+                default:
+                    $brief = $this->call_gemini($scan_prompt, [], []);
+                    break;
+            }
+        } finally {
+            $this->settings = $original_settings;
+        }
+
+        return [
+            'brief'         => trim($brief),
+            'pages_scanned' => $pages_scanned,
+        ];
     }
 
     /**

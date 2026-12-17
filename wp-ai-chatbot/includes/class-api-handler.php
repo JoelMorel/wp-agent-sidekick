@@ -76,6 +76,14 @@ class WP_AI_Chatbot_API_Handler {
             },
         ]);
 
+        register_rest_route(self::NAMESPACE, '/scan-site', [
+            'methods'             => WP_REST_Server::CREATABLE,
+            'callback'            => [$this, 'handle_scan_site'],
+            'permission_callback' => function() {
+                return current_user_can('manage_options');
+            },
+        ]);
+
         register_rest_route(self::NAMESPACE, '/add-to-cart', [
             'methods'             => WP_REST_Server::CREATABLE,
             'callback'            => [$this, 'handle_add_to_cart'],
@@ -298,6 +306,29 @@ class WP_AI_Chatbot_API_Handler {
     public function handle_clear_leads(WP_REST_Request $request) {
         update_option('wp_ai_chatbot_leads', []);
         return rest_ensure_response(['success' => true]);
+    }
+
+    /**
+     * Handle 1-Click Auto-Scan Site Knowledge Base generation (admin only)
+     */
+    public function handle_scan_site(WP_REST_Request $request) {
+        $settings = wp_parse_args(get_option('wp_ai_chatbot_settings', []), WP_AI_Chatbot_Admin_Settings::get_defaults());
+        $llm_service = new WP_AI_Chatbot_LLM_Service($settings);
+
+        try {
+            $result = $llm_service->generate_site_knowledge_brief();
+            return rest_ensure_response([
+                'success'       => true,
+                'brief'         => $result['brief'],
+                'pages_scanned' => $result['pages_scanned'],
+            ]);
+        } catch (Exception $e) {
+            return new WP_Error(
+                'scan_site_failed',
+                $e->getMessage(),
+                ['status' => 500]
+            );
+        }
     }
 
     /**
