@@ -5,6 +5,15 @@ All notable changes to the **WP AI Chatbot** plugin will be documented in this f
 - **MINOR** (`0.X.0`): New functionality, features, or integrations added in a backwards-compatible manner.
 - **PATCH** (`0.0.X`): Backwards-compatible bug fixes, model updates, or performance improvements.
 
+## [1.8.1] - 2026-12-16
+
+### Fixed
+- **False-Positive Product Cards on Support/Conversational Messages**: Added conversational, negation, and support stopwords (`not`, `thats`, `asked`, `hours`, `shipping`, etc.) and required product title/SKU/category/tag relevance so words inside care/washing descriptions no longer trigger unrelated product cards.
+- **Duplicate Price Text on Variable Product Cards**: Stripped WooCommerce's hidden `<span class="screen-reader-text">` accessibility spans before rendering prices so variable products display cleanly (e.g. `$33.00 – $35.00` instead of `$33.00 – $35.00Price range: $33.00 through $35.00`).
+- **Direct, Honest Conversational Grounding**: Added explicit prompt guardrails so the assistant directly answers the visitor's exact question (including honestly stating when details like business hours aren't listed) and stays grounded on conversation history during follow-ups.
+
+---
+
 ## [1.8.0] - 2026-12-16
 
 ### Added

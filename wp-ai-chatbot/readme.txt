@@ -5,7 +5,7 @@ Tags: chatbot, ai assistant, chat, woocommerce, customer support
 Requires at least: 5.8
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.8.0
+Stable tag: 1.8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -109,6 +109,11 @@ Captured leads are logged under **Agent Sidekick → Captured Leads** in the Wor
 6. WordPress Admin Dashboard glance widget with live status.
 
 == Changelog ==
+
+= 1.8.1 =
+* Fixed false-positive product cards appearing on conversational/support messages by filtering stopwords and requiring title/SKU/category/tag relevance.
+* Fixed duplicate price range text on variable WooCommerce product cards by stripping hidden screen-reader spans.
+* Added direct conversational grounding rules so the AI honestly answers missing-info questions (like unlisted business hours) and stays on topic during follow-ups.
 
 = 1.8.0 =
 * Added 1-Click "Auto-Scan My Site" button in Settings to crawl key WordPress pages and generate an editable Business Brief & FAQ using the user's own BYOK API key.

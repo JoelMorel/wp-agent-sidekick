@@ -63,6 +63,12 @@ class WP_AI_Chatbot_LLM_Service {
         if (!empty($site_desc)) {
             $prompt .= "\nSite Tagline: " . $site_desc;
         }
+        $prompt .= "\n\n--- CONVERSATION & HELPFULNESS RULES ---\n"
+            . "1. Always answer the visitor's exact question directly and honestly first.\n"
+            . "2. If a specific detail (such as business hours, physical address, or a policy) is NOT present in the website info provided, state that clearly and briefly first (e.g., \"We don't have specific business hours listed, though our online store is open 24/7\") before offering the best alternative like email or phone.\n"
+            . "3. Always read the prior conversation history carefully so follow-ups (like \"that's not what I asked\", \"tell me more\", or \"how much?\") stay on topic.\n"
+            . "4. Keep replies concise, natural, and directly helpful — never deflect or give generic filler.\n"
+            . "----------------------------------------";
 
         // 0. Automatic Site Overview (Categories / Key Pages — zero-config orientation)
         $site_overview = $this->get_site_overview_context();
@@ -196,12 +202,17 @@ class WP_AI_Chatbot_LLM_Service {
 
         $stopwords = [
             'hello', 'hi', 'hey', 'please', 'thanks', 'thank', 'can', 'could', 'would', 'should', 'will',
-            'do', 'does', 'did', 'have', 'has', 'had', 'be', 'is', 'are', 'was', 'were', 'am',
+            'do', 'does', 'did', 'dont', 'didnt', 'doesnt', 'cant', 'wont', 'isnt', 'arent', 'wasnt', 'werent',
+            'have', 'has', 'had', 'be', 'is', 'are', 'was', 'were', 'am', 'not', 'no', 'yes', 'ok', 'okay',
             'you', 'your', 'yours', 'me', 'my', 'mine', 'we', 'our', 'us', 'they', 'their', 'them', 'it', 'its',
             'the', 'a', 'an', 'and', 'or', 'but', 'if', 'of', 'in', 'on', 'at', 'to', 'for', 'from', 'with', 'by', 'into', 'about',
-            'what', 'which', 'who', 'where', 'when', 'why', 'how', 'this', 'that', 'these', 'those', 'there', 'here',
+            'what', 'whats', 'which', 'who', 'where', 'when', 'why', 'how', 'this', 'that', 'thats', 'these', 'those', 'there', 'here',
             'any', 'some', 'all', 'more', 'most', 'very', 'really', 'just', 'like', 'good', 'best', 'nice', 'cool',
             'i', 'want', 'need', 'looking', 'find', 'search', 'know', 'tell', 'show', 'give', 'get', 'see', 'help',
+            'ask', 'asked', 'asking', 'question', 'questions', 'answer', 'wrong', 'wait', 'sorry', 'nevermind',
+            'hours', 'hour', 'business', 'open', 'close', 'closed', 'email', 'phone', 'call', 'contact', 'support',
+            'shipping', 'return', 'returns', 'refund', 'exchange', 'policy', 'policies', 'order', 'orders', 'track', 'tracking', 'status',
+            'human', 'agent', 'person', 'manager', 'representative', 'speak', 'talk', 'team',
             'recommend', 'suggest', 'buy', 'purchase', 'sell', 'selling', 'offer', 'offering', 'offers',
             'product', 'products', 'item', 'items', 'stuff', 'things', 'store', 'shop', 'site', 'website', 'page',
         ];
@@ -266,6 +277,26 @@ class WP_AI_Chatbot_LLM_Service {
     }
 
     /**
+     * Format a WooCommerce product's price cleanly without duplicated screen-reader text
+     *
+     * @param WC_Product $product
+     * @return string
+     */
+    private function format_product_price($product) {
+        if (!$product) {
+            return '';
+        }
+        $html = $product->get_price_html();
+        if (empty($html)) {
+            return '';
+        }
+        // Remove WooCommerce's hidden accessibility spans (e.g. "Price range: $33.00 through $35.00")
+        $html = preg_replace('/<span[^>]*class=["\'][^"\']*screen-reader-text[^"\']*["\'][^>]*>.*?<\/span>/is', '', $html);
+        $clean = html_entity_decode(wp_strip_all_tags($html), ENT_QUOTES, 'UTF-8');
+        return trim(preg_replace('/\s+/', ' ', $clean));
+    }
+
+    /**
      * Build and cache a compact 1-line-per-product WooCommerce catalog index (up to 150 products)
      *
      * @param bool $force_refresh
@@ -299,7 +330,7 @@ class WP_AI_Chatbot_LLM_Service {
         $lines = [];
         foreach ($products as $p) {
             $name = wp_strip_all_tags($p->get_name());
-            $price = html_entity_decode(wp_strip_all_tags($p->get_price_html()));
+            $price = $this->format_product_price($p);
             $stock = $p->is_in_stock() ? 'In Stock' : 'Out of Stock';
 
             $cat_terms = get_the_terms($p->get_id(), 'product_cat');
@@ -475,7 +506,7 @@ class WP_AI_Chatbot_LLM_Service {
         if ($post->post_type === 'product' && function_exists('wc_get_product')) {
             $product = wc_get_product($post_id);
             if ($product) {
-                $price = html_entity_decode(wp_strip_all_tags($product->get_price_html()));
+                $price = $this->format_product_price($product);
                 $stock = $product->is_in_stock() ? 'In Stock' : 'Out of Stock';
                 $desc  = wp_trim_words(wp_strip_all_tags($product->get_short_description() ?: $product->get_description()), 140, '...');
                 return "Currently Viewing Product: {$product->get_name()} | Price: {$price} | Status: {$stock}\nDescription: {$desc}";
@@ -666,6 +697,10 @@ class WP_AI_Chatbot_LLM_Service {
                 's'          => $search_term,
                 'visibility' => 'catalog',
             ]);
+            if (!empty($products)) {
+                // Keep only products whose title or categories actually match at least one search keyword
+                $products = $this->filter_relevant_products($products, $keywords);
+            }
         }
 
         // Pass 2: Individual keyword + singularized + category matching
@@ -685,13 +720,15 @@ class WP_AI_Chatbot_LLM_Service {
                 }
 
                 foreach ($candidates as $term) {
-                    $products = wc_get_products([
+                    $found = wc_get_products([
                         'status'     => 'publish',
                         'limit'      => $limit,
                         's'          => $term,
                         'visibility' => 'catalog',
                     ]);
-                    if (!empty($products)) {
+                    $found = $this->filter_relevant_products($found, [$term]);
+                    if (!empty($found)) {
+                        $products = $found;
                         break 2;
                     }
 
@@ -745,7 +782,7 @@ class WP_AI_Chatbot_LLM_Service {
         foreach ($products as $p) {
             $image_id = $p->get_image_id();
             $image_url = $image_id ? wp_get_attachment_image_url($image_id, 'medium') : (function_exists('wc_placeholder_img_src') ? wc_placeholder_img_src() : '');
-            $price_clean = wp_strip_all_tags($p->get_price_html());
+            $price_clean = $this->format_product_price($p);
 
             $items[] = [
                 'id'             => $p->get_id(),
@@ -763,6 +800,48 @@ class WP_AI_Chatbot_LLM_Service {
         }
 
         return $items;
+    }
+
+    /**
+     * Filter WC product results so at least one keyword matches the product title, SKU, category, or tag
+     * (prevents false positives from generic words inside washing/care descriptions)
+     *
+     * @param array $products
+     * @param array $terms
+     * @return array
+     */
+    private function filter_relevant_products($products, $terms) {
+        if (empty($products) || empty($terms)) {
+            return [];
+        }
+
+        $matched = [];
+        foreach ($products as $p) {
+            $haystack = strtolower($p->get_name() . ' ' . $p->get_sku());
+
+            $cat_terms = get_the_terms($p->get_id(), 'product_cat');
+            if (!empty($cat_terms) && !is_wp_error($cat_terms)) {
+                foreach ($cat_terms as $ct) {
+                    $haystack .= ' ' . strtolower($ct->name . ' ' . $ct->slug);
+                }
+            }
+
+            $tag_terms = get_the_terms($p->get_id(), 'product_tag');
+            if (!empty($tag_terms) && !is_wp_error($tag_terms)) {
+                foreach ($tag_terms as $tt) {
+                    $haystack .= ' ' . strtolower($tt->name . ' ' . $tt->slug);
+                }
+            }
+
+            foreach ($terms as $t) {
+                if (mb_strlen($t) >= 2 && strpos($haystack, strtolower($t)) !== false) {
+                    $matched[] = $p;
+                    break;
+                }
+            }
+        }
+
+        return $matched;
     }
 
     /**
