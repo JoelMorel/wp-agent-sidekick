@@ -31,6 +31,7 @@ class WP_AI_Chatbot_LLM_Service {
             'groq_model'              => 'llama-3.3-70b-versatile',
             'n8n_webhook_url'         => '',
             'system_prompt'           => 'You are a helpful and polite website customer support assistant.',
+            'brand_voice'             => 'friendly',
             'knowledge_base'          => '',
             'auto_learn_content'      => 1,
             'enable_lead_capture'     => 1,
@@ -59,16 +60,39 @@ class WP_AI_Chatbot_LLM_Service {
         $prompt = trim($this->settings['system_prompt']);
         $site_name = get_bloginfo('name');
         $site_desc = get_bloginfo('description');
+        $store_time = function_exists('wp_date') ? wp_date('l, F j, Y g:i A T') : date('l, F j, Y g:i A');
         $prompt .= "\n\nYou are representing the website: " . $site_name . " (" . home_url() . ").";
         if (!empty($site_desc)) {
             $prompt .= "\nSite Tagline: " . $site_desc;
         }
-        $prompt .= "\n\n--- CONVERSATION & HELPFULNESS RULES ---\n"
+        $prompt .= "\nCurrent Store Local Date & Time: " . $store_time;
+
+        // Brand Voice & Anti-Robot Conversational Rules
+        $voice_map = [
+            'friendly'     => 'Warm, natural, and conversational — like a helpful team member chatting with a customer.',
+            'concierge'    => 'Polished, attentive, and refined — like a high-end boutique concierge.',
+            'casual'       => 'Relaxed, upbeat, and modern — like a friendly streetwear or DTC brand associate.',
+            'professional' => 'Clear, direct, and consultative — like a knowledgeable agency specialist.',
+        ];
+        $voice_key = $this->settings['brand_voice'] ?? 'friendly';
+        $voice_desc = $voice_map[$voice_key] ?? $voice_map['friendly'];
+
+        $prompt .= "\n\n--- CONVERSATION & VOICE RULES ---\n"
+            . "Brand Voice: {$voice_desc}\n"
             . "1. Always answer the visitor's exact question directly and honestly first.\n"
             . "2. If a specific detail (such as business hours, physical address, or a policy) is NOT present in the website info provided, state that clearly and briefly first (e.g., \"We don't have specific business hours listed, though our online store is open 24/7\") before offering the best alternative like email or phone.\n"
             . "3. Always read the prior conversation history carefully so follow-ups (like \"that's not what I asked\", \"tell me more\", or \"how much?\") stay on topic.\n"
-            . "4. Keep replies concise, natural, and directly helpful — never deflect or give generic filler.\n"
-            . "----------------------------------------";
+            . "4. Sound genuinely human: do NOT start every reply with \"Hello!\", \"Great question!\", or \"I sincerely apologize!\" mid-conversation. Match the visitor's length and energy (short question -> 1-2 crisp sentences). Ask at most ONE natural follow-up question when helpful.\n"
+            . "----------------------------------";
+
+        // Active WooCommerce Cart Context (privacy-first: current session cart only, no PII)
+        $cart_context = $this->get_live_wc_cart_context();
+        if (!empty($cart_context)) {
+            $prompt .= "\n\n--- VISITOR'S ACTIVE SHOPPING CART ---\n";
+            $prompt .= $cart_context;
+            $prompt .= "\nUse this context naturally if the shopper asks about their cart, pairing items, or shipping.\n";
+            $prompt .= "--------------------------------------";
+        }
 
         // 0. Automatic Site Overview (Categories / Key Pages — zero-config orientation)
         $site_overview = $this->get_site_overview_context();
@@ -483,6 +507,70 @@ class WP_AI_Chatbot_LLM_Service {
     }
 
     /**
+     * Read current visitor's active WooCommerce cart (only if a WC session cookie already exists)
+     *
+     * @return string
+     */
+    private function get_live_wc_cart_context() {
+        if (!class_exists('WooCommerce') || !function_exists('WC')) {
+            return '';
+        }
+
+        // Only load WC cart in REST context if the visitor already has a WooCommerce session cookie
+        $has_wc_cookie = false;
+        if (!empty($_COOKIE) && is_array($_COOKIE)) {
+            foreach (array_keys($_COOKIE) as $cookie_name) {
+                if (strpos($cookie_name, 'wp_woocommerce_session_') === 0 || $cookie_name === 'woocommerce_items_in_cart') {
+                    $has_wc_cookie = true;
+                    break;
+                }
+            }
+        }
+
+        if (!$has_wc_cookie) {
+            return '';
+        }
+
+        try {
+            if (null === WC()->session) {
+                $session_class = apply_filters('woocommerce_session_handler', 'WC_Session_Handler');
+                WC()->session = new $session_class();
+                WC()->session->init();
+            }
+            if (null === WC()->customer) {
+                WC()->customer = new WC_Customer(get_current_user_id(), true);
+            }
+            if (null === WC()->cart) {
+                WC()->cart = new WC_Cart();
+                WC()->cart->get_cart();
+            }
+
+            if (WC()->cart->is_empty()) {
+                return '';
+            }
+
+            $items = [];
+            foreach (WC()->cart->get_cart() as $cart_item) {
+                $prod = $cart_item['data'] ?? null;
+                if (!$prod) {
+                    continue;
+                }
+                $qty = intval($cart_item['quantity'] ?? 1);
+                $items[] = $qty . 'x ' . wp_strip_all_tags($prod->get_name());
+            }
+
+            if (empty($items)) {
+                return '';
+            }
+
+            $subtotal = html_entity_decode(wp_strip_all_tags(WC()->cart->get_cart_subtotal()), ENT_QUOTES, 'UTF-8');
+            return 'Items in cart: ' . implode(', ', array_slice($items, 0, 6)) . ' | Cart Subtotal: ' . trim($subtotal);
+        } catch (Exception $e) {
+            return '';
+        }
+    }
+
+    /**
      * Fetch cleaned content of the exact page or product the visitor is currently viewing
      *
      * @param string $page_url
@@ -508,8 +596,62 @@ class WP_AI_Chatbot_LLM_Service {
             if ($product) {
                 $price = $this->format_product_price($product);
                 $stock = $product->is_in_stock() ? 'In Stock' : 'Out of Stock';
-                $desc  = wp_trim_words(wp_strip_all_tags($product->get_short_description() ?: $product->get_description()), 140, '...');
-                return "Currently Viewing Product: {$product->get_name()} | Price: {$price} | Status: {$stock}\nDescription: {$desc}";
+                $desc  = wp_trim_words(wp_strip_all_tags($product->get_short_description() ?: $product->get_description()), 160, '...');
+
+                $lines = [];
+                $lines[] = "Currently Viewing Product: {$product->get_name()} | Price: {$price} | Status: {$stock}";
+
+                // Include in-stock variation options (e.g. Sizes, Colors) for variable products
+                if ($product->is_type('variable')) {
+                    $available = $product->get_available_variations();
+                    $in_stock_attrs = [];
+                    foreach ($available as $var) {
+                        if (empty($var['is_in_stock'])) {
+                            continue;
+                        }
+                        if (!empty($var['attributes']) && is_array($var['attributes'])) {
+                            foreach ($var['attributes'] as $attr_key => $attr_val) {
+                                if ($attr_val === '') continue;
+                                $label = wc_attribute_label(str_replace('attribute_', '', $attr_key), $product);
+                                $in_stock_attrs[$label][$attr_val] = true;
+                            }
+                        }
+                    }
+                    if (!empty($in_stock_attrs)) {
+                        $attr_parts = [];
+                        foreach ($in_stock_attrs as $label => $vals) {
+                            $attr_parts[] = $label . ': ' . implode(', ', array_keys($vals));
+                        }
+                        $lines[] = 'In-Stock Options: ' . implode(' | ', $attr_parts);
+                    }
+                }
+
+                // Include star rating and up to 2 short approved customer reviews
+                $rating_count = intval($product->get_rating_count());
+                if ($rating_count > 0) {
+                    $avg = number_format(floatval($product->get_average_rating()), 1);
+                    $lines[] = "Customer Rating: {$avg}/5 ({$rating_count} reviews)";
+                    $reviews = get_comments([
+                        'post_id' => $post_id,
+                        'status'  => 'approve',
+                        'type'    => 'review',
+                        'number'  => 2,
+                    ]);
+                    if (!empty($reviews)) {
+                        foreach ($reviews as $rev) {
+                            $snippet = wp_trim_words(wp_strip_all_tags($rev->comment_content), 24, '...');
+                            if (!empty($snippet)) {
+                                $lines[] = 'Review highlight: "' . $snippet . '"';
+                            }
+                        }
+                    }
+                }
+
+                if (!empty($desc)) {
+                    $lines[] = "Description: {$desc}";
+                }
+
+                return implode("\n", $lines);
             }
         }
 

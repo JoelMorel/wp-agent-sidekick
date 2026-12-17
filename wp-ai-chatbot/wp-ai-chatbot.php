@@ -3,7 +3,7 @@
  * Plugin Name:       Agent Sidekick – AI Assistant & Chatbot for WordPress
  * Plugin URI:        https://morelmedia.org
  * Description:       Lightweight, standalone AI Agent & Assistant for WordPress. Connects directly to Google Gemini, OpenAI, Groq, or an n8n webhook—no external server required.
- * Version:           1.8.1
+ * Version:           1.9.0
  * Author:            Morel Media
  * Author URI:        https://morelmedia.org
  * License:           GPL-2.0+
@@ -17,7 +17,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('WP_AI_CHATBOT_VERSION', '1.8.1');
+define('WP_AI_CHATBOT_VERSION', '1.9.0');
 define('WP_AI_CHATBOT_FILE', __FILE__);
 define('WP_AI_CHATBOT_PATH', plugin_dir_path(__FILE__));
 define('WP_AI_CHATBOT_URL', plugin_dir_url(__FILE__));
@@ -122,8 +122,7 @@ class WP_AI_Chatbot {
         );
 
         // Parse quick suggestions into array
-        $suggestions_raw = !empty($settings['quick_suggestions']) ? explode("\n", $settings['quick_suggestions']) : [];
-        $clean_suggestions = array_values(array_filter(array_map('trim', $suggestions_raw)));
+        $clean_suggestions = $this->get_contextual_suggestions($settings);
 
         // Localize script with backend configuration
         wp_localize_script('wp-ai-chatbot-js', 'wpAiChatbotConfig', [
@@ -153,8 +152,7 @@ class WP_AI_Chatbot {
         wp_enqueue_style('wp-ai-chatbot-css', WP_AI_CHATBOT_URL . 'assets/css/chatbot.css', [], WP_AI_CHATBOT_VERSION);
         wp_enqueue_script('wp-ai-chatbot-js', WP_AI_CHATBOT_URL . 'assets/js/chatbot.js', [], WP_AI_CHATBOT_VERSION, true);
 
-        $suggestions_raw = !empty($settings['quick_suggestions']) ? explode("\n", $settings['quick_suggestions']) : [];
-        $clean_suggestions = array_values(array_filter(array_map('trim', $suggestions_raw)));
+        $clean_suggestions = $this->get_contextual_suggestions($settings);
 
         wp_localize_script('wp-ai-chatbot-js', 'wpAiChatbotConfig', [
             'apiUrl'         => esc_url_raw(rest_url('wp-ai-chatbot/v1/chat')),
@@ -173,6 +171,34 @@ class WP_AI_Chatbot {
         ]);
 
         return '<div class="wp-ai-chat-inline-placeholder" data-wp-ai-chat="true"></div>';
+    }
+
+    /**
+     * Return starter suggestion chips adapted to the current page (or default settings)
+     *
+     * @param array $settings
+     * @return array
+     */
+    private function get_contextual_suggestions($settings) {
+        if (!empty($settings['page_aware_suggestions'])) {
+            if (function_exists('is_product') && is_product()) {
+                return [
+                    __('What sizes or options are in stock?', 'wp-ai-chatbot'),
+                    __('Shipping & return policy?', 'wp-ai-chatbot'),
+                    __('What pairs well with this?', 'wp-ai-chatbot'),
+                ];
+            }
+            if ((function_exists('is_cart') && is_cart()) || (function_exists('is_checkout') && is_checkout())) {
+                return [
+                    __('How long does shipping take?', 'wp-ai-chatbot'),
+                    __('What is your return policy?', 'wp-ai-chatbot'),
+                    __('Need help with my order', 'wp-ai-chatbot'),
+                ];
+            }
+        }
+
+        $suggestions_raw = !empty($settings['quick_suggestions']) ? explode("\n", $settings['quick_suggestions']) : [];
+        return array_values(array_filter(array_map('trim', $suggestions_raw)));
     }
 }
 

@@ -5,6 +5,18 @@ All notable changes to the **WP AI Chatbot** plugin will be documented in this f
 - **MINOR** (`0.X.0`): New functionality, features, or integrations added in a backwards-compatible manner.
 - **PATCH** (`0.0.X`): Backwards-compatible bug fixes, model updates, or performance improvements.
 
+## [1.9.0] - 2026-12-16
+
+### Added
+- **Privacy-First Human-Like Context Upgrades** (zero cross-page tracking):
+  - **Store Local Date & Time Awareness**: Injects the site's current local day/time into the AI prompt so responses naturally account for evenings, weekends, and business hours.
+  - **Live WooCommerce Cart Awareness**: When a shopper has an active WooCommerce cart session, injects a compact non-PII summary of cart items and subtotal so the AI can recommend pairings or answer shipping questions.
+  - **Deep Current Product Context**: Automatically extracts in-stock variation options (sizes, colors, attributes), average star rating, and up to 2 approved review highlights when a visitor chats from a WooCommerce product page.
+  - **Brand Voice Presets & Anti-Robot Prompting**: Added a **Brand Voice** selector (*Friendly & Conversational*, *Casual & Modern*, *Warm Luxury Concierge*, *Direct & Professional*) plus natural pacing rules that eliminate repetitive robotic filler.
+  - **Page-Aware Starter Suggestion Chips**: Automatically adapts starter pills on WooCommerce Product, Cart, and Checkout pages (toggleable under **Appearance & Widget Settings**).
+
+---
+
 ## [1.8.1] - 2026-12-16
 
 ### Fixed

@@ -5,7 +5,7 @@ Tags: chatbot, ai assistant, chat, woocommerce, customer support
 Requires at least: 5.8
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.8.1
+Stable tag: 1.9.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -110,6 +110,11 @@ Captured leads are logged under **Agent Sidekick → Captured Leads** in the Wor
 
 == Changelog ==
 
+= 1.9.0 =
+* Added privacy-first human-like context upgrades (zero cross-page tracking): store local date/time awareness, live WooCommerce cart awareness, in-stock product variations & review highlights on product pages.
+* Added Brand Voice presets (Friendly, Casual DTC, Luxury Concierge, Direct Professional) with anti-robot conversational rules.
+* Added Page-Aware Starter Suggestion Chips that adapt automatically on WooCommerce Product, Cart, and Checkout pages.
+
 = 1.8.1 =
 * Fixed false-positive product cards appearing on conversational/support messages by filtering stopwords and requiring title/SKU/category/tag relevance.
 * Fixed duplicate price range text on variable WooCommerce product cards by stripping hidden screen-reader spans.
@@ -154,5 +159,5 @@ Captured leads are logged under **Agent Sidekick → Captured Leads** in the Wor
 
 == Upgrade Notice ==
 
-= 1.8.0 =
-Version 1.8.0 adds 1-Click "Auto-Scan My Site" knowledge generation and a cached Compact WooCommerce Catalog Index for richer, store-aware AI responses.
+= 1.9.0 =
+Version 1.9.0 adds Brand Voice presets, live store time & cart awareness, in-stock product variations & review highlights, and page-aware starter suggestions.

@@ -91,6 +91,7 @@ class WP_AI_Chatbot_Admin_Settings {
             'groq_model'              => 'llama-3.3-70b-versatile',
             'n8n_webhook_url'         => '',
             'system_prompt'           => "You are a friendly, concise, and helpful customer support assistant for " . get_bloginfo('name') . ". Answer visitor questions accurately and politely using the website information provided.",
+            'brand_voice'             => 'friendly',
             'auto_learn_content'      => 1,
             'knowledge_base'          => "Business Hours: Monday to Friday 9:00 AM - 5:00 PM\nEmail: contact@" . sanitize_title(get_bloginfo('name')) . ".com\nSupport: Response within 24 hours.",
             'enable_lead_capture'     => 1,
@@ -112,6 +113,7 @@ class WP_AI_Chatbot_Admin_Settings {
             'glass_theme'             => 'auto',
             'position'                => 'right',
             'quick_suggestions'       => "What services do you offer?\nHow do I get in touch?\nWhat are your business hours?",
+            'page_aware_suggestions'  => 1,
             'enable_rate_limit'       => 1,
             'rate_limit_count'        => 20,
             'rate_limit_window'       => 600,
@@ -134,6 +136,7 @@ class WP_AI_Chatbot_Admin_Settings {
         $clean['groq_model']               = sanitize_text_field($input['groq_model'] ?? 'llama-3.3-70b-versatile');
         $clean['n8n_webhook_url']          = esc_url_raw($input['n8n_webhook_url'] ?? '');
         $clean['system_prompt']            = sanitize_textarea_field($input['system_prompt'] ?? '');
+        $clean['brand_voice']              = in_array($input['brand_voice'] ?? '', ['friendly', 'concierge', 'casual', 'professional'], true) ? $input['brand_voice'] : 'friendly';
         $clean['auto_learn_content']       = !empty($input['auto_learn_content']) ? 1 : 0;
         $clean['knowledge_base']           = sanitize_textarea_field($input['knowledge_base'] ?? '');
         $clean['enable_lead_capture']      = !empty($input['enable_lead_capture']) ? 1 : 0;
@@ -156,6 +159,7 @@ class WP_AI_Chatbot_Admin_Settings {
         $clean['glass_theme']              = in_array($input['glass_theme'] ?? '', ['auto', 'light', 'dark']) ? $input['glass_theme'] : 'auto';
         $clean['position']                 = in_array($input['position'] ?? '', ['left', 'right']) ? $input['position'] : 'right';
         $clean['quick_suggestions']        = sanitize_textarea_field($input['quick_suggestions'] ?? '');
+        $clean['page_aware_suggestions']   = !empty($input['page_aware_suggestions']) ? 1 : 0;
         $clean['enable_rate_limit']        = !empty($input['enable_rate_limit']) ? 1 : 0;
         $clean['rate_limit_count']         = max(1, intval($input['rate_limit_count'] ?? 20));
         $clean['rate_limit_window']        = max(60, intval($input['rate_limit_window'] ?? 600));
@@ -316,6 +320,18 @@ class WP_AI_Chatbot_Admin_Settings {
                                 </div>
                                 <textarea name="<?php echo self::OPTION_NAME; ?>[knowledge_base]" id="knowledge_base" rows="8" class="large-text"><?php echo esc_textarea($settings['knowledge_base']); ?></textarea>
                                 <p class="description"><?php esc_html_e('Click "Auto-Scan My Site" to automatically read your key pages and build a structured Business Brief & FAQ using your saved API key—or type/edit your hours, policies, and pricing manually.', 'wp-ai-chatbot'); ?></p>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th scope="row"><label for="brand_voice"><?php esc_html_e('Brand Voice', 'wp-ai-chatbot'); ?></label></th>
+                            <td>
+                                <select name="<?php echo self::OPTION_NAME; ?>[brand_voice]" id="brand_voice">
+                                    <option value="friendly" <?php selected($settings['brand_voice'] ?? 'friendly', 'friendly'); ?>><?php esc_html_e('Friendly & Conversational (Default)', 'wp-ai-chatbot'); ?></option>
+                                    <option value="casual" <?php selected($settings['brand_voice'] ?? 'friendly', 'casual'); ?>><?php esc_html_e('Casual & Modern (DTC / Streetwear)', 'wp-ai-chatbot'); ?></option>
+                                    <option value="concierge" <?php selected($settings['brand_voice'] ?? 'friendly', 'concierge'); ?>><?php esc_html_e('Warm Luxury Concierge (Boutique)', 'wp-ai-chatbot'); ?></option>
+                                    <option value="professional" <?php selected($settings['brand_voice'] ?? 'friendly', 'professional'); ?>><?php esc_html_e('Direct & Professional (Agency / B2B)', 'wp-ai-chatbot'); ?></option>
+                                </select>
+                                <p class="description"><?php esc_html_e('Shapes how natural and human the assistant sounds—preventing robotic filler and matching your brand personality.', 'wp-ai-chatbot'); ?></p>
                             </td>
                         </tr>
                         <tr>
@@ -501,6 +517,10 @@ class WP_AI_Chatbot_Admin_Settings {
                             <td>
                                 <textarea name="<?php echo self::OPTION_NAME; ?>[quick_suggestions]" id="quick_suggestions" rows="3" class="large-text"><?php echo esc_textarea($settings['quick_suggestions']); ?></textarea>
                                 <p class="description"><?php esc_html_e('One clickable suggestion per line. Shown to visitors when they first open the chat widget.', 'wp-ai-chatbot'); ?></p>
+                                <label style="display: inline-block; margin-top: 8px;">
+                                    <input type="checkbox" name="<?php echo self::OPTION_NAME; ?>[page_aware_suggestions]" value="1" <?php checked($settings['page_aware_suggestions'] ?? 1, 1); ?> />
+                                    <strong><?php esc_html_e('Auto-adapt starter suggestions on WooCommerce Product, Cart & Checkout pages', 'wp-ai-chatbot'); ?></strong>
+                                </label>
                             </td>
                         </tr>
                         <tr>
