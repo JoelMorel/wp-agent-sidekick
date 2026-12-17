@@ -3,7 +3,7 @@
  * Plugin Name:       Agent Sidekick – AI Assistant & Chatbot for WordPress
  * Plugin URI:        https://morelmedia.org
  * Description:       Lightweight, standalone AI Agent & Assistant for WordPress. Connects directly to Google Gemini, OpenAI, Groq, or an n8n webhook—no external server required.
- * Version:           1.10.0
+ * Version:           1.11.0
  * Author:            Morel Media
  * Author URI:        https://morelmedia.org
  * License:           GPL-2.0+
@@ -17,7 +17,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('WP_AI_CHATBOT_VERSION', '1.10.0');
+define('WP_AI_CHATBOT_VERSION', '1.11.0');
 define('WP_AI_CHATBOT_FILE', __FILE__);
 define('WP_AI_CHATBOT_PATH', plugin_dir_path(__FILE__));
 define('WP_AI_CHATBOT_URL', plugin_dir_url(__FILE__));
@@ -216,8 +216,10 @@ class WP_AI_Chatbot {
             'checkoutUrl'    => function_exists('wc_get_checkout_url') ? esc_url(wc_get_checkout_url()) : '',
             'hasWooCommerce' => class_exists('WooCommerce'),
             'nonce'          => wp_create_nonce('wp_rest'),
-            'botTitle'       => esc_html($settings['bot_title']),
-            'welcomeMessage' => esc_html($settings['welcome_message']),
+            'botTitle'           => esc_html($settings['bot_title']),
+            'botLogoUrl'         => esc_url($settings['bot_logo_url'] ?? ''),
+            'showLogoOnLauncher' => !empty($settings['show_logo_on_launcher']),
+            'welcomeMessage'     => esc_html($settings['welcome_message']),
             'placeholder'    => esc_html($settings['placeholder']),
             'themeColor'     => esc_attr($settings['theme_color']),
             'glassTheme'     => esc_attr($settings['glass_theme'] ?? 'auto'),
@@ -245,8 +247,10 @@ class WP_AI_Chatbot {
             'checkoutUrl'    => function_exists('wc_get_checkout_url') ? esc_url(wc_get_checkout_url()) : '',
             'hasWooCommerce' => class_exists('WooCommerce'),
             'nonce'          => wp_create_nonce('wp_rest'),
-            'botTitle'       => esc_html($settings['bot_title']),
-            'welcomeMessage' => esc_html($settings['welcome_message']),
+            'botTitle'           => esc_html($settings['bot_title']),
+            'botLogoUrl'         => esc_url($settings['bot_logo_url'] ?? ''),
+            'showLogoOnLauncher' => !empty($settings['show_logo_on_launcher']),
+            'welcomeMessage'     => esc_html($settings['welcome_message']),
             'placeholder'    => esc_html($settings['placeholder']),
             'themeColor'     => esc_attr($settings['theme_color']),
             'glassTheme'     => esc_attr($settings['glass_theme'] ?? 'auto'),
@@ -264,7 +268,7 @@ class WP_AI_Chatbot {
      * @return array
      */
     private function get_contextual_suggestions($settings) {
-        if (!empty($settings['page_aware_suggestions'])) {
+        if (!empty($settings['page_aware_suggestions']) && !empty($settings['enable_ecommerce_module'])) {
             if (function_exists('is_product') && is_product()) {
                 return [
                     __('What sizes or options are in stock?', 'wp-ai-chatbot'),

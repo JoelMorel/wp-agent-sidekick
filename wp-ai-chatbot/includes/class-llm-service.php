@@ -36,6 +36,7 @@ class WP_AI_Chatbot_LLM_Service {
             'auto_learn_content'      => 1,
             'enable_lead_capture'     => 1,
             'lead_notification_email' => get_option('admin_email'),
+            'enable_ecommerce_module' => class_exists('WooCommerce') ? 1 : 0,
             'enable_wc_order_lookup'  => 1,
             'enable_wc_order_stepper' => 1,
             'enable_wc_product_search'=> 1,
@@ -53,6 +54,15 @@ class WP_AI_Chatbot_LLM_Service {
             $this->settings['gemini_api_key'] = WP_AI_Chatbot_Security::decrypt_secret($this->settings['gemini_api_key']);
             $this->settings['openai_api_key'] = WP_AI_Chatbot_Security::decrypt_secret($this->settings['openai_api_key']);
             $this->settings['groq_api_key']   = WP_AI_Chatbot_Security::decrypt_secret($this->settings['groq_api_key']);
+        }
+
+        // If the master E-Commerce module is toggled off (e.g. agency site), disable all WooCommerce features
+        if (empty($this->settings['enable_ecommerce_module'])) {
+            $this->settings['enable_wc_product_search'] = 0;
+            $this->settings['enable_wc_rich_cards']     = 0;
+            $this->settings['enable_wc_catalog_index']  = 0;
+            $this->settings['enable_wc_order_lookup']   = 0;
+            $this->settings['enable_wc_order_stepper']  = 0;
         }
     }
 
@@ -519,7 +529,7 @@ class WP_AI_Chatbot_LLM_Service {
      * @return string
      */
     private function get_live_wc_cart_context() {
-        if (!class_exists('WooCommerce') || !function_exists('WC')) {
+        if (empty($this->settings['enable_ecommerce_module']) || !class_exists('WooCommerce') || !function_exists('WC')) {
             return '';
         }
 

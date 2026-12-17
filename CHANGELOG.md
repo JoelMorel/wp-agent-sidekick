@@ -5,6 +5,18 @@ All notable changes to the **WP AI Chatbot** plugin will be documented in this f
 - **MINOR** (`0.X.0`): New functionality, features, or integrations added in a backwards-compatible manner.
 - **PATCH** (`0.0.X`): Backwards-compatible bug fixes, model updates, or performance improvements.
 
+## [1.11.0] - 2026-12-16
+
+### Added
+- **Custom Agent Logo / Avatar (WordPress Media Library)**:
+  - Added an **Agent Logo / Avatar** uploader with live circular preview and reset button under **Section 6 (Appearance & Widget Settings)**.
+  - Replaces the default AI sparkle icon in the chat header and assistant message bubbles, with an optional toggle to also show the custom logo inside the floating launcher button.
+- **Master Module Toggles on Settings Sections**:
+  - Added collapsible pill toggle switches directly in the section headers for **Section 3 (Agency & Lead Generation)**, **Section 4 (WooCommerce & E-Commerce Store)**, and **Section 5 (Human Support Handoff & Channels)**.
+  - Turning off **Section 3** cleanly disables agency lead capture on e-commerce stores; turning off **Section 4** cleanly disables all WooCommerce features on agency/portfolio sites in one click.
+
+---
+
 ## [1.10.0] - 2026-12-16
 
 ### Security

@@ -17,6 +17,8 @@
     var checkoutUrl = config.checkoutUrl || '';
     var nonce = config.nonce || '';
     var botTitle = config.botTitle || 'Agent Sidekick';
+    var botLogoUrl = config.botLogoUrl || '';
+    var showLogoOnLauncher = !!config.showLogoOnLauncher;
     var welcomeMsg = config.welcomeMessage || 'Hello! How can I assist you today?';
     var placeholder = config.placeholder || 'Type your question...';
     var suggestions = config.suggestions || [];
@@ -26,6 +28,12 @@
     var themeClass = (glassTheme === 'light' || glassTheme === 'dark') ? ' wp-ai-theme-' + glassTheme : '';
 
     var BOT_AVATAR_SVG = '<svg viewBox="0 0 24 24"><path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/></svg>';
+    var BOT_AVATAR_HTML = botLogoUrl
+        ? '<img src="' + escapeHtml(botLogoUrl) + '" alt="' + escapeHtml(botTitle) + '" class="wp-ai-avatar-img" />'
+        : BOT_AVATAR_SVG;
+    var LAUNCHER_ICON_HTML = (botLogoUrl && showLogoOnLauncher)
+        ? '<img src="' + escapeHtml(botLogoUrl) + '" alt="' + escapeHtml(botTitle) + '" class="wp-ai-icon-chat wp-ai-launcher-logo-img" />'
+        : '<svg class="wp-ai-icon-chat" viewBox="0 0 24 24"><path d="M21 11.5C21 16.19 16.97 20 12 20C10.56 20 9.2 19.68 8 19.11L3 20.5L4.48 16.4C3.55 15.02 3 13.33 3 11.5C3 6.81 7.03 3 12 3C16.97 3 21 6.81 21 11.5Z"/></svg>';
 
     // Apply custom theme color if set
     if (themeColor) {
@@ -52,10 +60,8 @@
         launcher.setAttribute('aria-label', 'Open Agent Sidekick');
         launcher.innerHTML = `
             <span class="wp-ai-launcher-pulse"></span>
-            <span class="wp-ai-launcher-core">
-                <svg class="wp-ai-icon-chat" viewBox="0 0 24 24">
-                    <path d="M21 11.5C21 16.19 16.97 20 12 20C10.56 20 9.2 19.68 8 19.11L3 20.5L4.48 16.4C3.55 15.02 3 13.33 3 11.5C3 6.81 7.03 3 12 3C16.97 3 21 6.81 21 11.5Z"/>
-                </svg>
+            <span class="wp-ai-launcher-core${(botLogoUrl && showLogoOnLauncher) ? ' wp-ai-has-logo' : ''}">
+                ${LAUNCHER_ICON_HTML}
                 <svg class="wp-ai-icon-close" viewBox="0 0 24 24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M18 6L6 18"/>
                     <path d="M6 6l12 12"/>
@@ -68,8 +74,8 @@
         windowEl.innerHTML = `
             <div class="wp-ai-chat-header">
                 <div class="wp-ai-header-left">
-                    <div class="wp-ai-header-avatar">
-                        ${BOT_AVATAR_SVG}
+                    <div class="wp-ai-header-avatar${botLogoUrl ? ' wp-ai-has-logo' : ''}">
+                        ${BOT_AVATAR_HTML}
                         <span class="wp-ai-status-pulse"></span>
                     </div>
                     <div class="wp-ai-header-info">
@@ -308,7 +314,7 @@
         if (role === 'assistant') {
             var botAvatar = document.createElement('div');
             botAvatar.className = 'wp-ai-msg-avatar';
-            botAvatar.innerHTML = BOT_AVATAR_SVG;
+            botAvatar.innerHTML = BOT_AVATAR_HTML;
             row.appendChild(botAvatar);
         }
 
@@ -330,7 +336,7 @@
 
         var botAvatar = document.createElement('div');
         botAvatar.className = 'wp-ai-msg-avatar';
-        botAvatar.innerHTML = BOT_AVATAR_SVG;
+        botAvatar.innerHTML = BOT_AVATAR_HTML;
         row.appendChild(botAvatar);
 
         var card = document.createElement('div');
@@ -355,7 +361,7 @@
 
         var botAvatar = document.createElement('div');
         botAvatar.className = 'wp-ai-msg-avatar';
-        botAvatar.innerHTML = BOT_AVATAR_SVG;
+        botAvatar.innerHTML = BOT_AVATAR_HTML;
         row.appendChild(botAvatar);
 
         var wrap = document.createElement('div');
@@ -464,7 +470,7 @@
 
         var botAvatar = document.createElement('div');
         botAvatar.className = 'wp-ai-msg-avatar';
-        botAvatar.innerHTML = BOT_AVATAR_SVG;
+        botAvatar.innerHTML = BOT_AVATAR_HTML;
         row.appendChild(botAvatar);
 
         var card = document.createElement('div');
@@ -524,7 +530,7 @@
 
         var botAvatar = document.createElement('div');
         botAvatar.className = 'wp-ai-msg-avatar';
-        botAvatar.innerHTML = BOT_AVATAR_SVG;
+        botAvatar.innerHTML = BOT_AVATAR_HTML;
         row.appendChild(botAvatar);
 
         var indicator = document.createElement('div');

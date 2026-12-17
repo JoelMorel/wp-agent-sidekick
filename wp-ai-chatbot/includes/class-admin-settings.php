@@ -17,6 +17,13 @@ class WP_AI_Chatbot_Admin_Settings {
         add_action('admin_menu', [$this, 'add_settings_page']);
         add_action('admin_init', [$this, 'register_settings']);
         add_action('wp_dashboard_setup', [$this, 'add_dashboard_widget']);
+        add_action('admin_enqueue_scripts', [$this, 'enqueue_admin_assets']);
+    }
+
+    public function enqueue_admin_assets($hook) {
+        if ($hook === 'toplevel_page_wp-agent-sidekick' || $hook === 'settings_page_wp-ai-chatbot') {
+            wp_enqueue_media();
+        }
     }
 
     public function add_settings_page() {
@@ -96,6 +103,7 @@ class WP_AI_Chatbot_Admin_Settings {
             'knowledge_base'          => "Business Hours: Monday to Friday 9:00 AM - 5:00 PM\nEmail: contact@" . sanitize_title(get_bloginfo('name')) . ".com\nSupport: Response within 24 hours.",
             'enable_lead_capture'     => 1,
             'lead_notification_email' => get_option('admin_email'),
+            'enable_ecommerce_module' => class_exists('WooCommerce') ? 1 : 0,
             'enable_wc_product_search'=> 1,
             'enable_wc_rich_cards'    => 1,
             'enable_wc_catalog_index' => 1,
@@ -107,6 +115,8 @@ class WP_AI_Chatbot_Admin_Settings {
             'handoff_button_label'    => '📅 Schedule a Discovery Call',
             'slack_discord_webhook'   => '',
             'bot_title'               => 'Agent Sidekick',
+            'bot_logo_url'            => '',
+            'show_logo_on_launcher'   => 0,
             'welcome_message'         => 'Hello! How can I assist you today?',
             'placeholder'             => 'Type your question...',
             'theme_color'             => '#0073aa',
@@ -158,6 +168,7 @@ class WP_AI_Chatbot_Admin_Settings {
         $clean['knowledge_base']           = sanitize_textarea_field($input['knowledge_base'] ?? '');
         $clean['enable_lead_capture']      = !empty($input['enable_lead_capture']) ? 1 : 0;
         $clean['lead_notification_email']  = sanitize_email($input['lead_notification_email'] ?? get_option('admin_email'));
+        $clean['enable_ecommerce_module']  = !empty($input['enable_ecommerce_module']) ? 1 : 0;
         $clean['enable_wc_product_search'] = !empty($input['enable_wc_product_search']) ? 1 : 0;
         $clean['enable_wc_rich_cards']     = !empty($input['enable_wc_rich_cards']) ? 1 : 0;
         $clean['enable_wc_catalog_index']  = !empty($input['enable_wc_catalog_index']) ? 1 : 0;
@@ -171,6 +182,8 @@ class WP_AI_Chatbot_Admin_Settings {
         $raw_slack_webhook                 = esc_url_raw($input['slack_discord_webhook'] ?? '', ['https']);
         $clean['slack_discord_webhook']    = (stripos($raw_slack_webhook, 'https://') === 0) ? $raw_slack_webhook : '';
         $clean['bot_title']                = sanitize_text_field($input['bot_title'] ?? 'Agent Sidekick');
+        $clean['bot_logo_url']             = esc_url_raw($input['bot_logo_url'] ?? '');
+        $clean['show_logo_on_launcher']    = !empty($input['show_logo_on_launcher']) ? 1 : 0;
         $clean['welcome_message']          = sanitize_text_field($input['welcome_message'] ?? 'Hello! How can I assist you today?');
         $clean['placeholder']              = sanitize_text_field($input['placeholder'] ?? 'Type your question...');
         $clean['theme_color']              = sanitize_hex_color($input['theme_color'] ?? '#0073aa') ?: '#0073aa';
@@ -366,41 +379,50 @@ class WP_AI_Chatbot_Admin_Settings {
                 </div>
 
                 <!-- Section 3: Agency & Lead Generation -->
-                <div class="card" style="max-width: 900px; margin-top: 20px; padding: 20px; border-left: 4px solid #3b82f6;">
-                    <h2>3. <?php esc_html_e('Agency & Lead Generation', 'wp-ai-chatbot'); ?></h2>
-                    <p class="description"><?php esc_html_e('Ideal for agencies, consultancies, and service businesses to turn casual visitors into paying clients.', 'wp-ai-chatbot'); ?></p>
-                    <table class="form-table">
-                        <tr>
-                            <th scope="row"><?php esc_html_e('Lead Capture Mode', 'wp-ai-chatbot'); ?></th>
-                            <td>
-                                <label>
-                                    <input type="checkbox" name="<?php echo self::OPTION_NAME; ?>[enable_lead_capture]" value="1" <?php checked($settings['enable_lead_capture'], 1); ?> />
-                                    <strong><?php esc_html_e('Automatically collect visitor Name, Email, and Project details', 'wp-ai-chatbot'); ?></strong>
-                                </label>
-                                <p class="description"><?php esc_html_e('When a visitor asks for a quote, pricing, consultation, or custom service, the bot politely asks for their contact info and sends you an instant email notification.', 'wp-ai-chatbot'); ?></p>
-                            </td>
-                        </tr>
-                        <tr>
-                            <th scope="row"><label for="lead_notification_email"><?php esc_html_e('Lead Notification Email', 'wp-ai-chatbot'); ?></label></th>
-                            <td>
-                                <input type="email" name="<?php echo self::OPTION_NAME; ?>[lead_notification_email]" id="lead_notification_email" value="<?php echo esc_attr($settings['lead_notification_email']); ?>" class="regular-text" />
-                                <p class="description"><?php esc_html_e('Where to send new lead notifications. Defaults to your WordPress admin email.', 'wp-ai-chatbot'); ?></p>
-                            </td>
-                        </tr>
-                    </table>
+                <?php $leads_enabled = !empty($settings['enable_lead_capture']); ?>
+                <div class="card wp-ai-module-card" style="max-width: 900px; margin-top: 20px; padding: 20px; border-left: 4px solid #3b82f6;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+                        <h2 style="margin: 0;">3. <?php esc_html_e('Agency & Lead Generation', 'wp-ai-chatbot'); ?></h2>
+                        <label class="wp-ai-section-toggle" style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; font-size: 13px;">
+                            <input type="checkbox" class="wp-ai-module-switch" data-target="section-leads-body" name="<?php echo self::OPTION_NAME; ?>[enable_lead_capture]" value="1" <?php checked($leads_enabled, true); ?> />
+                            <span class="wp-ai-toggle-pill"></span>
+                            <span class="wp-ai-toggle-label"><?php echo $leads_enabled ? esc_html__('Enabled', 'wp-ai-chatbot') : esc_html__('Disabled', 'wp-ai-chatbot'); ?></span>
+                        </label>
+                    </div>
+                    <p class="description" style="margin-top: 6px;"><?php esc_html_e('Ideal for agencies, consultancies, and service businesses to turn casual visitors into paying clients. Toggle off on e-commerce stores if not needed.', 'wp-ai-chatbot'); ?></p>
+                    <div id="section-leads-body" style="<?php echo $leads_enabled ? '' : 'display:none;'; ?>">
+                        <table class="form-table">
+                            <tr>
+                                <th scope="row"><label for="lead_notification_email"><?php esc_html_e('Lead Notification Email', 'wp-ai-chatbot'); ?></label></th>
+                                <td>
+                                    <input type="email" name="<?php echo self::OPTION_NAME; ?>[lead_notification_email]" id="lead_notification_email" value="<?php echo esc_attr($settings['lead_notification_email']); ?>" class="regular-text" />
+                                    <p class="description"><?php esc_html_e('When a visitor asks for a quote, pricing, or consultation, the bot collects their contact info and emails this address. Defaults to your WordPress admin email.', 'wp-ai-chatbot'); ?></p>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
                 </div>
 
                 <!-- Section 4: WooCommerce & E-Commerce Store -->
-                <div class="card" style="max-width: 900px; margin-top: 20px; padding: 20px; border-left: 4px solid #7c3aed;">
-                    <h2>
-                        4. <?php esc_html_e('WooCommerce & E-Commerce Store', 'wp-ai-chatbot'); ?>
-                        <?php if ($has_woocommerce): ?>
-                            <span style="font-size: 11px; background: #dcfce7; color: #166534; padding: 2px 8px; border-radius: 10px; margin-left: 8px;">✓ WooCommerce Active</span>
-                        <?php else: ?>
-                            <span style="font-size: 11px; background: #f1f5f9; color: #64748b; padding: 2px 8px; border-radius: 10px; margin-left: 8px;">WooCommerce Not Detected</span>
-                        <?php endif; ?>
-                    </h2>
-                    <p class="description"><?php esc_html_e('Features designed for online stores and e-commerce websites to assist shoppers and reduce support tickets.', 'wp-ai-chatbot'); ?></p>
+                <?php $ecom_enabled = isset($settings['enable_ecommerce_module']) ? !empty($settings['enable_ecommerce_module']) : $has_woocommerce; ?>
+                <div class="card wp-ai-module-card" style="max-width: 900px; margin-top: 20px; padding: 20px; border-left: 4px solid #7c3aed;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+                        <h2 style="margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 8px;">
+                            <span>4. <?php esc_html_e('WooCommerce & E-Commerce Store', 'wp-ai-chatbot'); ?></span>
+                            <?php if ($has_woocommerce): ?>
+                                <span style="font-size: 11px; background: #dcfce7; color: #166534; padding: 2px 8px; border-radius: 10px; font-weight: 600;">✓ WooCommerce Active</span>
+                            <?php else: ?>
+                                <span style="font-size: 11px; background: #f1f5f9; color: #64748b; padding: 2px 8px; border-radius: 10px; font-weight: 600;">WooCommerce Not Detected</span>
+                            <?php endif; ?>
+                        </h2>
+                        <label class="wp-ai-section-toggle" style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; font-size: 13px;">
+                            <input type="checkbox" class="wp-ai-module-switch" data-target="section-ecommerce-body" name="<?php echo self::OPTION_NAME; ?>[enable_ecommerce_module]" value="1" <?php checked($ecom_enabled, true); ?> />
+                            <span class="wp-ai-toggle-pill"></span>
+                            <span class="wp-ai-toggle-label"><?php echo $ecom_enabled ? esc_html__('Enabled', 'wp-ai-chatbot') : esc_html__('Disabled', 'wp-ai-chatbot'); ?></span>
+                        </label>
+                    </div>
+                    <p class="description" style="margin-top: 6px;"><?php esc_html_e('Features designed for online stores and e-commerce websites. Toggle off on agency or portfolio sites.', 'wp-ai-chatbot'); ?></p>
+                    <div id="section-ecommerce-body" style="<?php echo $ecom_enabled ? '' : 'display:none;'; ?>">
                     <table class="form-table">
                         <tr>
                             <th scope="row"><?php esc_html_e('Product & Price Search', 'wp-ai-chatbot'); ?></th>
@@ -453,22 +475,23 @@ class WP_AI_Chatbot_Admin_Settings {
                             </td>
                         </tr>
                     </table>
+                    </div>
                 </div>
 
                 <!-- Section 5: Human Support Handoff & Channels -->
-                <div class="card" style="max-width: 900px; margin-top: 20px; padding: 20px; border-left: 4px solid #10b981;">
-                    <h2>5. <?php esc_html_e('Human Support Handoff & Channels', 'wp-ai-chatbot'); ?></h2>
-                    <p class="description"><?php esc_html_e('When a visitor wants to talk to a real person or the bot encounters an unresolved issue, seamlessly connect them to your human team.', 'wp-ai-chatbot'); ?></p>
+                <?php $handoff_enabled = !empty($settings['enable_human_handoff']); ?>
+                <div class="card wp-ai-module-card" style="max-width: 900px; margin-top: 20px; padding: 20px; border-left: 4px solid #10b981;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+                        <h2 style="margin: 0;">5. <?php esc_html_e('Human Support Handoff & Channels', 'wp-ai-chatbot'); ?></h2>
+                        <label class="wp-ai-section-toggle" style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; font-size: 13px;">
+                            <input type="checkbox" class="wp-ai-module-switch" data-target="section-handoff-body" name="<?php echo self::OPTION_NAME; ?>[enable_human_handoff]" value="1" <?php checked($handoff_enabled, true); ?> />
+                            <span class="wp-ai-toggle-pill"></span>
+                            <span class="wp-ai-toggle-label"><?php echo $handoff_enabled ? esc_html__('Enabled', 'wp-ai-chatbot') : esc_html__('Disabled', 'wp-ai-chatbot'); ?></span>
+                        </label>
+                    </div>
+                    <p class="description" style="margin-top: 6px;"><?php esc_html_e('When a visitor wants to talk to a real person or the bot encounters an unresolved issue, seamlessly connect them to your human team.', 'wp-ai-chatbot'); ?></p>
+                    <div id="section-handoff-body" style="<?php echo $handoff_enabled ? '' : 'display:none;'; ?>">
                     <table class="form-table">
-                        <tr>
-                            <th scope="row"><?php esc_html_e('Enable Human Handoff', 'wp-ai-chatbot'); ?></th>
-                            <td>
-                                <label>
-                                    <input type="checkbox" name="<?php echo self::OPTION_NAME; ?>[enable_human_handoff]" value="1" <?php checked($settings['enable_human_handoff'], 1); ?> />
-                                    <strong><?php esc_html_e('Enable interactive handoff action button in chat', 'wp-ai-chatbot'); ?></strong>
-                                </label>
-                            </td>
-                        </tr>
                         <tr>
                             <th scope="row"><label for="handoff_channel"><?php esc_html_e('Handoff Channel', 'wp-ai-chatbot'); ?></label></th>
                             <td>
@@ -505,6 +528,7 @@ class WP_AI_Chatbot_Admin_Settings {
                             </td>
                         </tr>
                     </table>
+                    </div>
                 </div>
 
                 <!-- Section 6: Appearance & Widget Customization -->
@@ -525,6 +549,29 @@ class WP_AI_Chatbot_Admin_Settings {
                             <th scope="row"><label for="bot_title"><?php esc_html_e('Chatbot Title', 'wp-ai-chatbot'); ?></label></th>
                             <td>
                                 <input type="text" name="<?php echo self::OPTION_NAME; ?>[bot_title]" id="bot_title" value="<?php echo esc_attr($settings['bot_title']); ?>" class="regular-text" />
+                            </td>
+                        </tr>
+                        <tr>
+                            <th scope="row"><label for="bot_logo_url"><?php esc_html_e('Agent Logo / Avatar', 'wp-ai-chatbot'); ?></label></th>
+                            <td>
+                                <?php $logo_url = $settings['bot_logo_url'] ?? ''; ?>
+                                <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                                    <div id="wp-ai-logo-preview" style="width: 44px; height: 44px; border-radius: 50%; overflow: hidden; background: linear-gradient(135deg, #0ea5e9 0%, #0073aa 100%); display: flex; align-items: center; justify-content: center; border: 2px solid #e2e8f0; flex-shrink: 0;">
+                                        <?php if (!empty($logo_url)): ?>
+                                            <img src="<?php echo esc_url($logo_url); ?>" alt="" style="width: 100%; height: 100%; object-fit: cover;" />
+                                        <?php else: ?>
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="#ffffff"><path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/></svg>
+                                        <?php endif; ?>
+                                    </div>
+                                    <input type="hidden" name="<?php echo self::OPTION_NAME; ?>[bot_logo_url]" id="bot_logo_url" value="<?php echo esc_attr($logo_url); ?>" />
+                                    <button type="button" id="btn-upload-logo" class="button button-secondary"><?php esc_html_e('Upload / Choose Logo', 'wp-ai-chatbot'); ?></button>
+                                    <button type="button" id="btn-remove-logo" class="button button-link-delete" style="<?php echo empty($logo_url) ? 'display:none;' : ''; ?>"><?php esc_html_e('Reset to Default Star', 'wp-ai-chatbot'); ?></button>
+                                </div>
+                                <p class="description"><?php esc_html_e('Upload a square PNG, SVG, or WebP logo (recommended 128×128px) to replace the default AI sparkle icon in the chat header and message avatars.', 'wp-ai-chatbot'); ?></p>
+                                <label style="display: inline-block; margin-top: 8px;">
+                                    <input type="checkbox" name="<?php echo self::OPTION_NAME; ?>[show_logo_on_launcher]" value="1" <?php checked($settings['show_logo_on_launcher'] ?? 0, 1); ?> />
+                                    <span><?php esc_html_e('Also display custom logo inside the floating launcher button', 'wp-ai-chatbot'); ?></span>
+                                </label>
                             </td>
                         </tr>
                         <tr>
@@ -671,8 +718,98 @@ class WP_AI_Chatbot_Admin_Settings {
             </div>
         </div>
 
+        <style>
+        .wp-ai-section-toggle input[type="checkbox"] {
+            position: absolute;
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .wp-ai-toggle-pill {
+            position: relative;
+            display: inline-block;
+            width: 40px;
+            height: 22px;
+            background: #cbd5e1;
+            border-radius: 9999px;
+            transition: background 0.2s ease;
+        }
+        .wp-ai-toggle-pill::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #ffffff;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+            transition: transform 0.2s ease;
+        }
+        .wp-ai-section-toggle input:checked + .wp-ai-toggle-pill {
+            background: #22c55e;
+        }
+        .wp-ai-section-toggle input:checked + .wp-ai-toggle-pill::after {
+            transform: translateX(18px);
+        }
+        </style>
         <script>
         document.addEventListener('DOMContentLoaded', function() {
+            // Section master toggles (show/hide module settings)
+            document.querySelectorAll('.wp-ai-module-switch').forEach(function(toggle) {
+                toggle.addEventListener('change', function() {
+                    const targetEl = document.getElementById(this.getAttribute('data-target'));
+                    const labelEl = this.closest('.wp-ai-section-toggle').querySelector('.wp-ai-toggle-label');
+                    if (targetEl) {
+                        targetEl.style.display = this.checked ? '' : 'none';
+                    }
+                    if (labelEl) {
+                        labelEl.textContent = this.checked ? 'Enabled' : 'Disabled';
+                    }
+                });
+            });
+
+            // WordPress Media Library picker for Custom Agent Logo
+            const uploadLogoBtn = document.getElementById('btn-upload-logo');
+            const removeLogoBtn = document.getElementById('btn-remove-logo');
+            const logoUrlInput = document.getElementById('bot_logo_url');
+            const logoPreview = document.getElementById('wp-ai-logo-preview');
+            const defaultStarSvg = '<svg width="20" height="20" viewBox="0 0 24 24" fill="#ffffff"><path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/></svg>';
+            let mediaFrame;
+
+            if (uploadLogoBtn && typeof wp !== 'undefined' && wp.media) {
+                uploadLogoBtn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    if (mediaFrame) {
+                        mediaFrame.open();
+                        return;
+                    }
+                    mediaFrame = wp.media({
+                        title: 'Select or Upload Agent Logo',
+                        button: { text: 'Use as Agent Logo' },
+                        library: { type: 'image' },
+                        multiple: false
+                    });
+                    mediaFrame.on('select', function() {
+                        const attachment = mediaFrame.state().get('selection').first().toJSON();
+                        if (attachment && attachment.url) {
+                            logoUrlInput.value = attachment.url;
+                            logoPreview.innerHTML = '<img src="' + attachment.url + '" alt="" style="width:100%;height:100%;object-fit:cover;" />';
+                            if (removeLogoBtn) removeLogoBtn.style.display = '';
+                        }
+                    });
+                    mediaFrame.open();
+                });
+            }
+
+            if (removeLogoBtn) {
+                removeLogoBtn.addEventListener('click', function() {
+                    logoUrlInput.value = '';
+                    logoPreview.innerHTML = defaultStarSvg;
+                    removeLogoBtn.style.display = 'none';
+                });
+            }
+
             // Provider switcher
             const providerSelect = document.getElementById('wp_ai_provider');
             providerSelect.addEventListener('change', function() {

@@ -5,7 +5,7 @@ Tags: chatbot, ai assistant, chat, woocommerce, customer support
 Requires at least: 5.8
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.10.0
+Stable tag: 1.11.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -110,6 +110,10 @@ Captured leads are logged under **Agent Sidekick → Captured Leads** in the Wor
 
 == Changelog ==
 
+= 1.11.0 =
+* Added Custom Agent Logo / Avatar uploader using the native WordPress Media Library (with optional display on the floating launcher button).
+* Added master collapsible toggle switches on Section 3 (Agency & Lead Generation), Section 4 (WooCommerce & E-Commerce Store), and Section 5 (Human Support Handoff) so site owners can cleanly enable only the modules they need.
+
 = 1.10.0 =
 * Security: Added WooCommerce order ownership verification (logged-in customer ID or billing email/ZIP match) to prevent unauthorized order lookups (IDOR).
 * Security: Encrypted stored AI API keys at rest using AES-256-GCM and masked credentials in WP Admin so raw keys are never rendered in HTML.
@@ -165,5 +169,5 @@ Captured leads are logged under **Agent Sidekick → Captured Leads** in the Wor
 
 == Upgrade Notice ==
 
-= 1.10.0 =
-Important security & privacy release: adds order ownership verification, AES-256-GCM API key encryption, SSRF/rate-limit hardening, and WordPress GDPR privacy hooks.
+= 1.11.0 =
+Version 1.11.0 adds a Custom Agent Logo uploader (WordPress Media Library) and master toggle switches to cleanly enable or disable Agency Leads, E-Commerce, and Human Handoff sections.
