@@ -151,8 +151,12 @@ class WP_AI_Chatbot_Admin_Settings {
             }
         }
 
-        $allowed_gemini_models             = ['auto', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-2.0-flash-lite'];
-        $clean['gemini_model']             = in_array($input['gemini_model'] ?? '', $allowed_gemini_models, true) ? $input['gemini_model'] : 'auto';
+        $raw_gemini_model                  = sanitize_text_field($input['gemini_model'] ?? 'auto');
+        if ($raw_gemini_model === 'auto' || preg_match('/^gemini-[0-9a-z.\-]+flash[0-9a-z.\-]*$/i', $raw_gemini_model)) {
+            $clean['gemini_model'] = $raw_gemini_model;
+        } else {
+            $clean['gemini_model'] = 'auto';
+        }
         $plain_gemini_key                  = class_exists('WP_AI_Chatbot_Security') ? WP_AI_Chatbot_Security::decrypt_secret($clean['gemini_api_key']) : $clean['gemini_api_key'];
         if (!empty($plain_gemini_key)) {
             delete_transient('wp_ai_gemini_active_model_' . md5($plain_gemini_key));
@@ -259,13 +263,22 @@ class WP_AI_Chatbot_Admin_Settings {
                             <th scope="row"><label for="gemini_model"><?php esc_html_e('Gemini Model', 'wp-ai-chatbot'); ?></label></th>
                             <td>
                                 <select name="<?php echo self::OPTION_NAME; ?>[gemini_model]" id="gemini_model">
-                                    <option value="auto" <?php selected($settings['gemini_model'], 'auto'); ?>>✨ Auto-Detect Best Free-Tier Model (Recommended)</option>
-                                    <option value="gemini-2.5-flash" <?php selected($settings['gemini_model'], 'gemini-2.5-flash'); ?>>gemini-2.5-flash (Best Balanced Free Tier)</option>
-                                    <option value="gemini-2.5-flash-lite" <?php selected($settings['gemini_model'], 'gemini-2.5-flash-lite'); ?>>gemini-2.5-flash-lite (Fastest / Highest Free Quota)</option>
-                                    <option value="gemini-2.0-flash" <?php selected($settings['gemini_model'], 'gemini-2.0-flash'); ?>>gemini-2.0-flash (Stable Free Tier)</option>
-                                    <option value="gemini-2.0-flash-lite" <?php selected($settings['gemini_model'], 'gemini-2.0-flash-lite'); ?>>gemini-2.0-flash-lite (Lightweight Free Tier)</option>
+                                    <option value="auto" <?php selected($settings['gemini_model'], 'auto'); ?>>✨ Auto-Detect Newest Stable Flash (Recommended — Future-Proof)</option>
+                                    <option value="gemini-3.5-flash-lite" <?php selected($settings['gemini_model'], 'gemini-3.5-flash-lite'); ?>>gemini-3.5-flash-lite (Fastest / Best Chat Value — 1M Context)</option>
+                                    <option value="gemini-3.8-flash" <?php selected($settings['gemini_model'], 'gemini-3.8-flash'); ?>>gemini-3.8-flash (High-Intelligence — 1M Context)</option>
+                                    <option value="gemini-2.5-flash-lite" <?php selected($settings['gemini_model'], 'gemini-2.5-flash-lite'); ?>>gemini-2.5-flash-lite (Legacy Fallback)</option>
+                                    <option value="gemini-2.5-flash" <?php selected($settings['gemini_model'], 'gemini-2.5-flash'); ?>>gemini-2.5-flash (Legacy Fallback)</option>
                                 </select>
-                                <p class="description"><?php esc_html_e('Only lists stable text models supported by free Google AI Studio API keys. "Auto-Detect" automatically selects the best available free-tier Flash model for your key.', 'wp-ai-chatbot'); ?></p>
+                                <?php
+                                $plain_gkey = class_exists('WP_AI_Chatbot_Security') ? WP_AI_Chatbot_Security::decrypt_secret($settings['gemini_api_key'] ?? '') : ($settings['gemini_api_key'] ?? '');
+                                $active_detected = !empty($plain_gkey) ? get_transient('wp_ai_gemini_active_model_' . md5($plain_gkey)) : '';
+                                if ($settings['gemini_model'] === 'auto' && !empty($active_detected)):
+                                ?>
+                                    <p style="margin: 6px 0 0 0; font-size: 12px; color: #059669; font-weight: 600;">
+                                        ✓ <?php printf(esc_html__('Active auto-detected model: %s', 'wp-ai-chatbot'), esc_html($active_detected)); ?>
+                                    </p>
+                                <?php endif; ?>
+                                <p class="description"><?php esc_html_e('"Auto-Detect" queries your Google AI Studio account and automatically picks the newest stable Flash-Lite / Flash model (and falls back seamlessly on 429 rate limits).', 'wp-ai-chatbot'); ?></p>
                             </td>
                         </tr>
 

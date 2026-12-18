@@ -81,7 +81,7 @@ Your Agent Sidekick is now live on your site!
 
 ```
 WP-Plugin_Chat/
-├── wp-ai-chatbot.zip                 # Ready-to-upload WordPress plugin file (v1.11.0)
+├── wp-ai-chatbot.zip                 # Ready-to-upload WordPress plugin file (v1.11.1)
 └── wp-ai-chatbot/                    # Plugin source files
     ├── readme.txt                    # WordPress.org standard plugin directory documentation
     ├── wp-ai-chatbot.php             # Main plugin entry & asset loader

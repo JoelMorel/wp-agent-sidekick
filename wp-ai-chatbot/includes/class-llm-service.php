@@ -1259,10 +1259,17 @@ class WP_AI_Chatbot_LLM_Service {
                 stripos($error_message, 'no longer available') !== false ||
                 stripos($error_message, 'not found') !== false ||
                 stripos($error_message, 'not supported') !== false ||
-                stripos($error_message, '404') !== false
+                stripos($error_message, '404') !== false ||
+                stripos($error_message, '429') !== false ||
+                stripos($error_message, 'quota') !== false ||
+                stripos($error_message, 'resource_exhausted') !== false
             ) {
-                delete_transient('wp_ai_gemini_active_model_' . md5($api_key));
-                $new_model = $this->discover_best_gemini_model($api_key, true, [$model]);
+                $is_rate_limit = (stripos($error_message, '429') !== false || stripos($error_message, 'quota') !== false || stripos($error_message, 'resource_exhausted') !== false);
+                if (!$is_rate_limit) {
+                    delete_transient('wp_ai_gemini_active_model_' . md5($api_key));
+                }
+
+                $new_model = $this->discover_best_gemini_model($api_key, !$is_rate_limit, [$model]);
 
                 if (!empty($new_model) && $new_model !== $model) {
                     return $this->dispatch_gemini_request($api_key, $new_model, $payload);
@@ -1390,7 +1397,17 @@ class WP_AI_Chatbot_LLM_Service {
     }
 
     /**
-     * Automatically inspect user's Google AI Studio account and pick the best free-tier Flash model
+     * Extract numeric version string from a Gemini model ID (e.g. "gemini-3.5-flash-lite" -> "3.5")
+     */
+    private function extract_gemini_version($model_name) {
+        if (preg_match('/gemini-([0-9]+(?:\.[0-9]+)?)/i', $model_name, $m)) {
+            return $m[1];
+        }
+        return '0';
+    }
+
+    /**
+     * Automatically inspect user's Google AI Studio account and pick the newest stable Flash-Lite / Flash model
      */
     public function discover_best_gemini_model($api_key, $force_refresh = false, $exclude_models = []) {
         $cache_key = 'wp_ai_gemini_active_model_' . md5($api_key);
@@ -1402,44 +1419,50 @@ class WP_AI_Chatbot_LLM_Service {
         }
 
         $models = $this->get_available_gemini_models($api_key);
-
-        // Priority list of stable models supported on Google AI Studio free-tier API keys
-        $free_tier_priority = [
-            'gemini-2.5-flash',
-            'gemini-2.5-flash-lite',
-            'gemini-2.0-flash',
-            'gemini-2.0-flash-lite',
-        ];
-
         $best_model = null;
 
-        // 1. Prefer known stable free-tier models present in the user's account
         if (!empty($models)) {
-            foreach ($free_tier_priority as $candidate) {
-                if (in_array($candidate, $models, true) && !in_array($candidate, $exclude_models, true)) {
-                    $best_model = $candidate;
-                    break;
+            $eligible = array_values(array_filter($models, function ($m) use ($exclude_models) {
+                return !in_array($m, $exclude_models, true) && $this->is_supported_free_tier_gemini_model($m);
+            }));
+
+            if (!empty($eligible)) {
+                // Sort by: (1) newest major.minor version first, (2) prefer flash-lite for faster/higher-quota chat
+                usort($eligible, function ($a, $b) {
+                    $ver_a = $this->extract_gemini_version($a);
+                    $ver_b = $this->extract_gemini_version($b);
+                    $cmp = version_compare($ver_b, $ver_a);
+                    if ($cmp !== 0) {
+                        return $cmp;
+                    }
+                    $a_lite = (stripos($a, 'lite') !== false) ? 1 : 0;
+                    $b_lite = (stripos($b, 'lite') !== false) ? 1 : 0;
+                    return $b_lite <=> $a_lite;
+                });
+
+                // Prefer newest 3.x+ flash-lite if available (best speed & free-tier throughput for chat)
+                foreach ($eligible as $cand) {
+                    if (version_compare($this->extract_gemini_version($cand), '3.0', '>=') && stripos($cand, 'lite') !== false) {
+                        $best_model = $cand;
+                        break;
+                    }
                 }
-            }
 
-            // 2. Future-proof fallback: pick the newest stable numbered gemini-*-flash model
-            if (!$best_model) {
-                $eligible = array_values(array_filter($models, function ($m) use ($exclude_models) {
-                    return !in_array($m, $exclude_models, true) && $this->is_supported_free_tier_gemini_model($m);
-                }));
-
-                if (!empty($eligible)) {
-                    usort($eligible, function ($a, $b) {
-                        return version_compare($b, $a);
-                    });
+                if (!$best_model) {
                     $best_model = $eligible[0];
                 }
             }
         }
 
-        // 3. Hard fallback if ListModels returned nothing usable
+        // Hard fallback if ListModels returned nothing usable
         if (!$best_model) {
-            foreach ($free_tier_priority as $candidate) {
+            $fallbacks = [
+                'gemini-3.5-flash-lite',
+                'gemini-3.8-flash',
+                'gemini-2.5-flash-lite',
+                'gemini-2.5-flash',
+            ];
+            foreach ($fallbacks as $candidate) {
                 if (!in_array($candidate, $exclude_models, true)) {
                     $best_model = $candidate;
                     break;
@@ -1447,8 +1470,10 @@ class WP_AI_Chatbot_LLM_Service {
             }
         }
 
-        $best_model = $best_model ?: 'gemini-2.5-flash';
-        set_transient($cache_key, $best_model, 7 * DAY_IN_SECONDS);
+        $best_model = $best_model ?: 'gemini-3.5-flash-lite';
+        if (empty($exclude_models)) {
+            set_transient($cache_key, $best_model, 7 * DAY_IN_SECONDS);
+        }
         return $best_model;
     }
 

@@ -5,7 +5,7 @@ Tags: chatbot, ai assistant, chat, woocommerce, customer support
 Requires at least: 5.8
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.11.0
+Stable tag: 1.11.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -109,6 +109,10 @@ Captured leads are logged under **Agent Sidekick → Captured Leads** in the Wor
 6. WordPress Admin Dashboard glance widget with live status.
 
 == Changelog ==
+
+= 1.11.1 =
+* Upgraded Gemini Auto-Detect to pick the newest stable 3.x Flash-Lite / Flash models first (1M context window) instead of legacy 2.5 models, with automatic 429 rate-limit fallback.
+* Updated Gemini model selector with `gemini-3.5-flash-lite` and `gemini-3.8-flash` plus a live active-model indicator in Settings.
 
 = 1.11.0 =
 * Added Custom Agent Logo / Avatar uploader using the native WordPress Media Library (with optional display on the floating launcher button).

@@ -5,6 +5,16 @@ All notable changes to the **WP AI Chatbot** plugin will be documented in this f
 - **MINOR** (`0.X.0`): New functionality, features, or integrations added in a backwards-compatible manner.
 - **PATCH** (`0.0.X`): Backwards-compatible bug fixes, model updates, or performance improvements.
 
+## [1.11.1] - 2026-12-17
+
+### Improved
+- **Future-Proof Gemini `3.x` Flash Auto-Detect & `429` Fallback**:
+  - Reversed Gemini Auto-Detect priority to sort `ListModels` by newest version first—automatically preferring `gemini-3.5-flash-lite` / `gemini-3.8-flash` (1M context window) over legacy `2.5` models as Google rolls out newer generations.
+  - Added automatic `429` / `RESOURCE_EXHAUSTED` fallback to seamlessly retry with the next eligible Flash model during traffic spikes.
+  - Updated the Admin Settings Gemini model selector with `gemini-3.5-flash-lite` and `gemini-3.8-flash`, plus a live indicator showing which model Auto-Detect currently selected for the saved key.
+
+---
+
 ## [1.11.0] - 2026-12-16
 
 ### Added
