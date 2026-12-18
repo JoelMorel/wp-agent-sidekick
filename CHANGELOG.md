@@ -5,6 +5,17 @@ All notable changes to the **WP AI Chatbot** plugin will be documented in this f
 - **MINOR** (`0.X.0`): New functionality, features, or integrations added in a backwards-compatible manner.
 - **PATCH** (`0.0.X`): Backwards-compatible bug fixes, model updates, or performance improvements.
 
+## [1.11.2] - 2026-12-17
+
+### Fixed
+- **Mobile Keyboard & Background Modal Focus-Trap Fix**:
+  - Added a capture-phase focus-trap shield and event isolation on `.wp-ai-chat-window` so third-party popup modals (e.g. promo/newsletter overlays) can no longer steal keyboard focus away from the chat input on mobile or desktop.
+  - Raised widget `z-index` to max (`2147483647`), added `100dvh` + `window.visualViewport` dynamic height syncing above the mobile virtual keyboard, locked background scroll while full-screen chat is open, and set mobile input font size to `16px` to prevent iOS Safari auto-zoom.
+- **WordPress.org Plugin Check (PCP) Compliance**:
+  - Extracted all inline `<script>` and `<style>` blocks out of `class-admin-settings.php` into properly enqueued `assets/js/admin.js` and `assets/css/admin.css` files using `wp_enqueue_script`, `wp_enqueue_style`, and `wp_localize_script`.
+
+---
+
 ## [1.11.1] - 2026-12-17
 
 ### Improved

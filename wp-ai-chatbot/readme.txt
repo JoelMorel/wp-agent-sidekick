@@ -5,7 +5,7 @@ Tags: chatbot, ai assistant, chat, woocommerce, customer support
 Requires at least: 5.8
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.11.1
+Stable tag: 1.11.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -109,6 +109,10 @@ Captured leads are logged under **Agent Sidekick → Captured Leads** in the Wor
 6. WordPress Admin Dashboard glance widget with live status.
 
 == Changelog ==
+
+= 1.11.2 =
+* Fixed mobile keyboard typing into background popup modals by adding a focus-trap shield, max z-index (`2147483647`), background scroll lock, `100dvh` / `visualViewport` keyboard sizing, and 16px mobile input font-size.
+* Extracted all inline admin CSS and JavaScript into properly enqueued `assets/css/admin.css` and `assets/js/admin.js` files for WordPress.org Plugin Check compliance.
 
 = 1.11.1 =
 * Upgraded Gemini Auto-Detect to pick the newest stable 3.x Flash-Lite / Flash models first (1M context window) instead of legacy 2.5 models, with automatic 429 rate-limit fallback.

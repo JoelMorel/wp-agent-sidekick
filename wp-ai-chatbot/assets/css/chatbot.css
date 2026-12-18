@@ -204,7 +204,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    z-index: 999990;
+    z-index: 2147483646;
     transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s ease, background 0.25s ease, width 0.25s ease, height 0.25s ease;
     outline: none;
     box-sizing: border-box;
@@ -342,7 +342,7 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    z-index: 999991;
+    z-index: 2147483647;
     font-family: var(--wp-ai-font);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -1343,19 +1343,33 @@
 }
 
 /* ==========================================================================
-   Mobile Screen Adaptation
+   Mobile Screen Adaptation & Virtual Keyboard Support
    ========================================================================== */
+html.wp-ai-mobile-open,
+body.wp-ai-mobile-open {
+    overflow: hidden !important;
+}
+
 @media (max-width: 480px) {
     .wp-ai-chat-window {
         width: 100vw;
         height: 100%;
+        height: 100dvh;
         max-height: 100%;
+        max-height: 100dvh;
         max-width: 100%;
-        bottom: 0 !important;
+        top: 0 !important;
+        bottom: auto !important;
         right: 0 !important;
         left: 0 !important;
         border-radius: 0;
         border: none;
+    }
+    .wp-ai-chat-input-wrapper {
+        padding-bottom: max(12px, env(safe-area-inset-bottom));
+    }
+    .wp-ai-chat-window input.wp-ai-input {
+        font-size: 16px !important;
     }
     .wp-ai-chat-launcher {
         bottom: 16px;

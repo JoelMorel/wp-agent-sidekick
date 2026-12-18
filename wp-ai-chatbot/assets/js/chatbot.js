@@ -157,18 +157,108 @@
             }
         });
 
+        // Shield chat window & input from background modal focus-traps (e.g. promo popups)
+        var chatInputEngaged = false;
+
+        ['focusin', 'keydown', 'keypress', 'keyup', 'input'].forEach(function (evtName) {
+            windowEl.addEventListener(evtName, function (e) {
+                e.stopPropagation();
+            });
+        });
+
+        inputField.addEventListener('touchstart', function (e) {
+            e.stopPropagation();
+            chatInputEngaged = true;
+            if (document.activeElement && document.activeElement !== inputField && !windowEl.contains(document.activeElement)) {
+                try { document.activeElement.blur(); } catch (err) {}
+            }
+            inputField.focus();
+        }, { passive: true });
+
+        inputField.addEventListener('mousedown', function (e) {
+            e.stopPropagation();
+            chatInputEngaged = true;
+        });
+
+        inputField.addEventListener('focus', function () {
+            chatInputEngaged = true;
+            setTimeout(function () {
+                scrollToBottom(messagesContainer);
+            }, 150);
+        });
+
+        // Capture-phase guard: if a background modal steals focus while chat is open on mobile or input is engaged, reclaim focus
+        document.addEventListener('focusin', function (e) {
+            if (!windowEl.classList.contains('wp-ai-visible')) {
+                return;
+            }
+            var isMobileFull = window.innerWidth <= 480;
+            if ((chatInputEngaged || isMobileFull) && !windowEl.contains(e.target)) {
+                e.stopImmediatePropagation();
+                setTimeout(function () {
+                    if (windowEl.classList.contains('wp-ai-visible')) {
+                        try {
+                            inputField.focus({ preventScroll: true });
+                        } catch (err) {
+                            inputField.focus();
+                        }
+                    }
+                }, 0);
+            }
+        }, true);
+
+        // Keep mobile full-screen chat sized cleanly above the virtual keyboard
+        function syncMobileViewport() {
+            if (!windowEl.classList.contains('wp-ai-visible') || window.innerWidth > 480) {
+                windowEl.style.height = '';
+                windowEl.style.top = '';
+                return;
+            }
+            if (window.visualViewport) {
+                windowEl.style.height = window.visualViewport.height + 'px';
+                windowEl.style.top = window.visualViewport.offsetTop + 'px';
+                scrollToBottom(messagesContainer);
+            }
+        }
+
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', syncMobileViewport);
+            window.visualViewport.addEventListener('scroll', syncMobileViewport);
+        }
+
         function openChat() {
+            // Release focus from any background page/modal input first
+            if (document.activeElement && !windowEl.contains(document.activeElement)) {
+                try { document.activeElement.blur(); } catch (err) {}
+            }
             windowEl.classList.add('wp-ai-visible');
             launcher.classList.add('wp-ai-open');
+            chatInputEngaged = true;
+
+            if (window.innerWidth <= 480) {
+                document.documentElement.classList.add('wp-ai-mobile-open');
+                document.body.classList.add('wp-ai-mobile-open');
+                syncMobileViewport();
+            }
+
             setTimeout(function () {
-                inputField.focus();
+                try {
+                    inputField.focus({ preventScroll: true });
+                } catch (err) {
+                    inputField.focus();
+                }
                 scrollToBottom(messagesContainer);
-            }, 100);
+            }, 120);
         }
 
         function closeChat() {
+            chatInputEngaged = false;
             windowEl.classList.remove('wp-ai-visible');
             launcher.classList.remove('wp-ai-open');
+            document.documentElement.classList.remove('wp-ai-mobile-open');
+            document.body.classList.remove('wp-ai-mobile-open');
+            windowEl.style.height = '';
+            windowEl.style.top = '';
         }
 
         // Send triggers

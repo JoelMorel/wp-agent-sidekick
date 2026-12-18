@@ -21,9 +21,40 @@ class WP_AI_Chatbot_Admin_Settings {
     }
 
     public function enqueue_admin_assets($hook) {
-        if ($hook === 'toplevel_page_wp-agent-sidekick' || $hook === 'settings_page_wp-ai-chatbot') {
+        $allowed_hooks = [
+            'toplevel_page_wp-agent-sidekick',
+            'agent-sidekick_page_wp-agent-sidekick-leads',
+            'settings_page_wp-ai-chatbot',
+        ];
+        if (!in_array($hook, $allowed_hooks, true)) {
+            return;
+        }
+
+        if ($hook !== 'agent-sidekick_page_wp-agent-sidekick-leads') {
             wp_enqueue_media();
         }
+
+        wp_enqueue_style(
+            'wp-ai-chatbot-admin-css',
+            WP_AI_CHATBOT_URL . 'assets/css/admin.css',
+            [],
+            WP_AI_CHATBOT_VERSION
+        );
+
+        wp_enqueue_script(
+            'wp-ai-chatbot-admin-js',
+            WP_AI_CHATBOT_URL . 'assets/js/admin.js',
+            [],
+            WP_AI_CHATBOT_VERSION,
+            true
+        );
+
+        wp_localize_script('wp-ai-chatbot-admin-js', 'wpAiChatbotAdmin', [
+            'testConnectionUrl' => esc_url_raw(rest_url('wp-ai-chatbot/v1/test-connection')),
+            'scanSiteUrl'       => esc_url_raw(rest_url('wp-ai-chatbot/v1/scan-site')),
+            'clearLeadsUrl'     => esc_url_raw(rest_url('wp-ai-chatbot/v1/clear-leads')),
+            'nonce'             => wp_create_nonce('wp_rest'),
+        ]);
     }
 
     public function add_settings_page() {
@@ -730,254 +761,6 @@ class WP_AI_Chatbot_Admin_Settings {
                 <?php endif; ?>
             </div>
         </div>
-
-        <style>
-        .wp-ai-section-toggle input[type="checkbox"] {
-            position: absolute;
-            opacity: 0;
-            width: 0;
-            height: 0;
-        }
-        .wp-ai-toggle-pill {
-            position: relative;
-            display: inline-block;
-            width: 40px;
-            height: 22px;
-            background: #cbd5e1;
-            border-radius: 9999px;
-            transition: background 0.2s ease;
-        }
-        .wp-ai-toggle-pill::after {
-            content: '';
-            position: absolute;
-            top: 2px;
-            left: 2px;
-            width: 18px;
-            height: 18px;
-            border-radius: 50%;
-            background: #ffffff;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
-            transition: transform 0.2s ease;
-        }
-        .wp-ai-section-toggle input:checked + .wp-ai-toggle-pill {
-            background: #22c55e;
-        }
-        .wp-ai-section-toggle input:checked + .wp-ai-toggle-pill::after {
-            transform: translateX(18px);
-        }
-        </style>
-        <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            // Section master toggles (show/hide module settings)
-            document.querySelectorAll('.wp-ai-module-switch').forEach(function(toggle) {
-                toggle.addEventListener('change', function() {
-                    const targetEl = document.getElementById(this.getAttribute('data-target'));
-                    const labelEl = this.closest('.wp-ai-section-toggle').querySelector('.wp-ai-toggle-label');
-                    if (targetEl) {
-                        targetEl.style.display = this.checked ? '' : 'none';
-                    }
-                    if (labelEl) {
-                        labelEl.textContent = this.checked ? 'Enabled' : 'Disabled';
-                    }
-                });
-            });
-
-            // WordPress Media Library picker for Custom Agent Logo
-            const uploadLogoBtn = document.getElementById('btn-upload-logo');
-            const removeLogoBtn = document.getElementById('btn-remove-logo');
-            const logoUrlInput = document.getElementById('bot_logo_url');
-            const logoPreview = document.getElementById('wp-ai-logo-preview');
-            const defaultStarSvg = '<svg width="20" height="20" viewBox="0 0 24 24" fill="#ffffff"><path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/></svg>';
-            let mediaFrame;
-
-            if (uploadLogoBtn && typeof wp !== 'undefined' && wp.media) {
-                uploadLogoBtn.addEventListener('click', function(e) {
-                    e.preventDefault();
-                    if (mediaFrame) {
-                        mediaFrame.open();
-                        return;
-                    }
-                    mediaFrame = wp.media({
-                        title: 'Select or Upload Agent Logo',
-                        button: { text: 'Use as Agent Logo' },
-                        library: { type: 'image' },
-                        multiple: false
-                    });
-                    mediaFrame.on('select', function() {
-                        const attachment = mediaFrame.state().get('selection').first().toJSON();
-                        if (attachment && attachment.url) {
-                            logoUrlInput.value = attachment.url;
-                            logoPreview.innerHTML = '<img src="' + attachment.url + '" alt="" style="width:100%;height:100%;object-fit:cover;" />';
-                            if (removeLogoBtn) removeLogoBtn.style.display = '';
-                        }
-                    });
-                    mediaFrame.open();
-                });
-            }
-
-            if (removeLogoBtn) {
-                removeLogoBtn.addEventListener('click', function() {
-                    logoUrlInput.value = '';
-                    logoPreview.innerHTML = defaultStarSvg;
-                    removeLogoBtn.style.display = 'none';
-                });
-            }
-
-            // Provider switcher
-            const providerSelect = document.getElementById('wp_ai_provider');
-            providerSelect.addEventListener('change', function() {
-                document.querySelectorAll('.provider-fields').forEach(function(row) {
-                    row.style.display = 'none';
-                });
-                const selected = providerSelect.value;
-                document.querySelectorAll('.provider-' + selected).forEach(function(row) {
-                    row.style.display = '';
-                });
-            });
-
-            // Handoff channel switcher
-            const handoffChannelSelect = document.getElementById('handoff_channel');
-            const handoffTargetRow = document.getElementById('row-handoff-target');
-            const handoffTargetInput = document.getElementById('handoff_target');
-            const handoffTargetDesc = document.getElementById('desc-handoff-target');
-
-            function updateHandoffFields() {
-                const channel = handoffChannelSelect.value;
-                if (channel === 'email') {
-                    handoffTargetRow.style.display = 'none';
-                } else {
-                    handoffTargetRow.style.display = '';
-                    if (channel === 'calendly') {
-                        handoffTargetInput.placeholder = 'https://calendly.com/your-agency/15min';
-                        handoffTargetDesc.textContent = 'Paste your Calendly, Cal.com, or TidyCal booking URL.';
-                    } else if (channel === 'telegram') {
-                        handoffTargetInput.placeholder = 'yourusername (or https://t.me/yourusername)';
-                        handoffTargetDesc.textContent = 'Enter your Telegram username or link.';
-                    } else if (channel === 'whatsapp') {
-                        handoffTargetInput.placeholder = '+1234567890';
-                        handoffTargetDesc.textContent = 'Enter your WhatsApp phone number with country code.';
-                    } else if (channel === 'sms') {
-                        handoffTargetInput.placeholder = '+1234567890';
-                        handoffTargetDesc.textContent = 'Enter your mobile phone number for direct SMS.';
-                    } else if (channel === 'phone') {
-                        handoffTargetInput.placeholder = '+1234567890';
-                        handoffTargetDesc.textContent = 'Enter your phone number for click-to-call.';
-                    } else if (channel === 'custom') {
-                        handoffTargetInput.placeholder = 'https://support.yourcompany.com or Gorgias/Help Scout URL';
-                        handoffTargetDesc.textContent = 'Paste your external helpdesk or support page link.';
-                    }
-                }
-            }
-
-            if (handoffChannelSelect) {
-                handoffChannelSelect.addEventListener('change', updateHandoffFields);
-                updateHandoffFields();
-            }
-
-            // Toggle visibility for password fields
-            document.querySelectorAll('.toggle-visibility').forEach(function(btn) {
-                btn.addEventListener('click', function() {
-                    const targetId = this.getAttribute('data-target');
-                    const input = document.getElementById(targetId);
-                    if (input) {
-                        input.type = (input.type === 'password') ? 'text' : 'password';
-                    }
-                });
-            });
-
-            // Test connection AJAX
-            const testBtn = document.getElementById('btn-test-connection');
-            const statusEl = document.getElementById('test-connection-status');
-            testBtn.addEventListener('click', function() {
-                statusEl.textContent = 'Testing connection...';
-                statusEl.style.color = '#555';
-                testBtn.disabled = true;
-
-                fetch('<?php echo esc_url(rest_url('wp-ai-chatbot/v1/test-connection')); ?>', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-WP-Nonce': '<?php echo wp_create_nonce('wp_rest'); ?>'
-                    }
-                })
-                .then(function(res) { return res.json(); })
-                .then(function(data) {
-                    testBtn.disabled = false;
-                    if (data.success) {
-                        statusEl.textContent = '✓ ' + (data.reply || 'Success! Connection established.');
-                        statusEl.style.color = '#46b450';
-                    } else {
-                        statusEl.textContent = '✗ ' + (data.message || 'Connection failed.');
-                        statusEl.style.color = '#dc3232';
-                    }
-                })
-                .catch(function(err) {
-                    testBtn.disabled = false;
-                    statusEl.textContent = '✗ Network error: ' + err.message;
-                    statusEl.style.color = '#dc3232';
-                });
-            });
-
-            // Auto-Scan My Site AJAX
-            const scanBtn = document.getElementById('btn-scan-site');
-            const scanStatusEl = document.getElementById('scan-site-status');
-            const kbTextarea = document.getElementById('knowledge_base');
-            if (scanBtn && kbTextarea) {
-                scanBtn.addEventListener('click', function() {
-                    if (kbTextarea.value.trim().length > 0 && !confirm('Replace the current Business Info & FAQs with an AI-generated summary of your website? (You can still review and edit before saving.)')) {
-                        return;
-                    }
-                    scanBtn.disabled = true;
-                    scanStatusEl.textContent = 'Scanning your pages and generating brief...';
-                    scanStatusEl.style.color = '#555';
-
-                    fetch('<?php echo esc_url(rest_url('wp-ai-chatbot/v1/scan-site')); ?>', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-WP-Nonce': '<?php echo wp_create_nonce('wp_rest'); ?>'
-                        }
-                    })
-                    .then(function(res) { return res.json(); })
-                    .then(function(data) {
-                        scanBtn.disabled = false;
-                        if (data.success && data.brief) {
-                            kbTextarea.value = data.brief;
-                            scanStatusEl.textContent = '✓ Scanned ' + (data.pages_scanned || 0) + ' pages! Review below and click Save Settings.';
-                            scanStatusEl.style.color = '#46b450';
-                        } else {
-                            scanStatusEl.textContent = '✗ ' + (data.message || 'Scan failed. Make sure your API key is saved first.');
-                            scanStatusEl.style.color = '#dc3232';
-                        }
-                    })
-                    .catch(function(err) {
-                        scanBtn.disabled = false;
-                        scanStatusEl.textContent = '✗ Network error: ' + err.message;
-                        scanStatusEl.style.color = '#dc3232';
-                    });
-                });
-            }
-
-            // Clear Leads AJAX
-            const clearLeadsBtn = document.getElementById('btn-clear-leads');
-            if (clearLeadsBtn) {
-                clearLeadsBtn.addEventListener('click', function() {
-                    if (confirm('Are you sure you want to clear all captured leads?')) {
-                        fetch('<?php echo esc_url(rest_url('wp-ai-chatbot/v1/clear-leads')); ?>', {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'X-WP-Nonce': '<?php echo wp_create_nonce('wp_rest'); ?>'
-                            }
-                        })
-                        .then(function() {
-                            window.location.reload();
-                        });
-                    }
-                });
-            }
-        });
-        </script>
         <?php
     }
 
@@ -1118,28 +901,6 @@ class WP_AI_Chatbot_Admin_Settings {
                 <?php endif; ?>
             </div>
         </div>
-
-        <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            var clearLeadsBtn = document.getElementById('btn-clear-leads-standalone');
-            if (clearLeadsBtn) {
-                clearLeadsBtn.addEventListener('click', function() {
-                    if (confirm('Are you sure you want to clear all captured leads?')) {
-                        fetch('<?php echo esc_url(rest_url('wp-ai-chatbot/v1/clear-leads')); ?>', {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'X-WP-Nonce': '<?php echo wp_create_nonce('wp_rest'); ?>'
-                            }
-                        })
-                        .then(function() {
-                            window.location.reload();
-                        });
-                    }
-                });
-            }
-        });
-        </script>
         <?php
     }
 }

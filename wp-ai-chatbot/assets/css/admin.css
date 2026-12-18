@@ -1,0 +1,41 @@
+/**
+ * Agent Sidekick — Admin Settings Stylesheet
+ */
+
+.wp-ai-section-toggle input[type="checkbox"] {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.wp-ai-toggle-pill {
+    position: relative;
+    display: inline-block;
+    width: 40px;
+    height: 22px;
+    background: #cbd5e1;
+    border-radius: 9999px;
+    transition: background 0.2s ease;
+}
+
+.wp-ai-toggle-pill::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    transition: transform 0.2s ease;
+}
+
+.wp-ai-section-toggle input:checked + .wp-ai-toggle-pill {
+    background: #22c55e;
+}
+
+.wp-ai-section-toggle input:checked + .wp-ai-toggle-pill::after {
+    transform: translateX(18px);
+}
