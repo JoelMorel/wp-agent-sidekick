@@ -5,6 +5,17 @@ All notable changes to the **WP AI Chatbot** plugin will be documented in this f
 - **MINOR** (`0.X.0`): New functionality, features, or integrations added in a backwards-compatible manner.
 - **PATCH** (`0.0.X`): Backwards-compatible bug fixes, model updates, or performance improvements.
 
+## [1.12.0] - 2026-12-22
+
+### Added
+- **Configurable API Quota & Abuse Guardrails (Section 7)**:
+  - **Max Message Length**: Customizable character cap per message (default `600`, range `100–3000`), enforced on both the frontend `<input maxlength>` and REST API backend to stop token-stuffing.
+  - **Send Cooldown**: Customizable per-IP cooldown between messages (default `2` seconds, range `0–30`), enforced on both the frontend and backend to prevent rapid-fire RPM spikes.
+  - **Stay-On-Topic / Anti-Proxy Guardrail**: Toggleable prompt guardrail (enabled by default) that politely declines unrelated general-purpose AI requests (coding, homework, essays, trivia) to protect the site owner's API key from free-proxy abuse.
+  - Updated default per-IP rate limit for new installs to `12` messages per `10` minutes (customizable).
+
+---
+
 ## [1.11.2] - 2026-12-17
 
 ### Fixed

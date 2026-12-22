@@ -19,9 +19,11 @@ global $wpdb;
 if (isset($wpdb)) {
     $wpdb->query(
         $wpdb->prepare(
-            "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s",
+            "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s",
             '_transient_wp_ai_chat_rl_%',
             '_transient_timeout_wp_ai_chat_rl_%',
+            '_transient_wp_ai_chat_cd_%',
+            '_transient_timeout_wp_ai_chat_cd_%',
             '_transient_wp_ai_gemini_active_model_%',
             '_transient_timeout_wp_ai_gemini_active_model_%'
         )

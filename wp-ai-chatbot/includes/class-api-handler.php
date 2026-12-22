@@ -138,12 +138,28 @@ class WP_AI_Chatbot_API_Handler {
 
         $settings = get_option('wp_ai_chatbot_settings', []);
 
+        // Per-IP send cooldown check (stops rapid-fire spam bursts)
+        $cooldown = isset($settings['send_cooldown_seconds']) ? intval($settings['send_cooldown_seconds']) : 2;
+        if ($cooldown > 0) {
+            $cd_key = 'wp_ai_chat_cd_' . md5($this->get_client_ip());
+            if (get_transient($cd_key)) {
+                return new WP_Error(
+                    'cooldown_active',
+                    sprintf(
+                        __('Please wait %d seconds before sending another message.', 'wp-ai-chatbot'),
+                        $cooldown
+                    ),
+                    ['status' => 429]
+                );
+            }
+        }
+
         // Rate limiting check
         $enable_rate_limit = isset($settings['enable_rate_limit']) ? (bool)$settings['enable_rate_limit'] : true;
         if ($enable_rate_limit) {
             $ip = $this->get_client_ip();
             $transient_key = 'wp_ai_chat_rl_' . md5($ip);
-            $limit = !empty($settings['rate_limit_count']) ? intval($settings['rate_limit_count']) : 20;
+            $limit = !empty($settings['rate_limit_count']) ? intval($settings['rate_limit_count']) : 12;
             $window = !empty($settings['rate_limit_window']) ? intval($settings['rate_limit_window']) : 600;
 
             $current_hits = (int) get_transient($transient_key);
@@ -182,10 +198,19 @@ class WP_AI_Chatbot_API_Handler {
             return new WP_Error('missing_message', __('Message cannot be empty.', 'wp-ai-chatbot'), ['status' => 400]);
         }
 
-        // Track rate limiting counter
+        $settings = get_option('wp_ai_chatbot_settings', []);
+        $max_chars = !empty($settings['max_message_chars']) ? max(100, min(3000, intval($settings['max_message_chars']))) : 600;
+        if (mb_strlen($message) > $max_chars) {
+            return new WP_Error(
+                'message_too_long',
+                sprintf(__('Please keep your message under %d characters.', 'wp-ai-chatbot'), $max_chars),
+                ['status' => 400]
+            );
+        }
+
+        // Track rate limiting & cooldown counters
         $this->increment_rate_limit();
 
-        $settings = get_option('wp_ai_chatbot_settings', []);
         $llm_service = new WP_AI_Chatbot_LLM_Service($settings);
 
         try {
@@ -437,11 +462,17 @@ class WP_AI_Chatbot_API_Handler {
      */
     private function increment_rate_limit() {
         $settings = get_option('wp_ai_chatbot_settings', []);
+        $ip = $this->get_client_ip();
+
+        $cooldown = isset($settings['send_cooldown_seconds']) ? intval($settings['send_cooldown_seconds']) : 2;
+        if ($cooldown > 0) {
+            set_transient('wp_ai_chat_cd_' . md5($ip), 1, $cooldown);
+        }
+
         if (isset($settings['enable_rate_limit']) && !(bool)$settings['enable_rate_limit']) {
             return;
         }
 
-        $ip = $this->get_client_ip();
         $transient_key = 'wp_ai_chat_rl_' . md5($ip);
         $window = !empty($settings['rate_limit_window']) ? intval($settings['rate_limit_window']) : 600;
 

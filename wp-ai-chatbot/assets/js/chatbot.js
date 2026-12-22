@@ -24,6 +24,9 @@
     var suggestions = config.suggestions || [];
     var position = config.position || 'right';
     var themeColor = config.themeColor || '#0073aa';
+    var maxMessageChars = parseInt(config.maxMessageChars, 10) || 600;
+    var sendCooldownMs = Math.max(0, parseInt(config.sendCooldownSeconds, 10) || 0) * 1000;
+    var lastSendTimestamp = 0;
     var glassTheme = config.glassTheme || 'auto'; // 'auto' | 'light' | 'dark'
     var themeClass = (glassTheme === 'light' || glassTheme === 'dark') ? ' wp-ai-theme-' + glassTheme : '';
 
@@ -104,7 +107,7 @@
             <div class="wp-ai-chat-messages" id="wp-ai-messages-container"></div>
             <div class="wp-ai-chat-input-wrapper">
                 <div class="wp-ai-chat-input-area">
-                    <input type="text" class="wp-ai-input" id="wp-ai-chat-input" placeholder="${escapeHtml(placeholder)}" autocomplete="off" />
+                    <input type="text" class="wp-ai-input" id="wp-ai-chat-input" maxlength="${maxMessageChars}" placeholder="${escapeHtml(placeholder)}" autocomplete="off" />
                     <button type="button" class="wp-ai-btn-send" id="wp-ai-btn-send" aria-label="Send Message">
                         <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M5 12L3 4L21 12L3 20L5 12ZM5 12H13"/>
@@ -316,6 +319,18 @@
     function sendMessage(inputField, container, sendBtn) {
         var text = (inputField.value || '').trim();
         if (!text) return;
+
+        if (text.length > maxMessageChars) {
+            showError(container, 'Please keep your message under ' + maxMessageChars + ' characters.');
+            scrollToBottom(container);
+            return;
+        }
+
+        var now = Date.now();
+        if (sendCooldownMs > 0 && (now - lastSendTimestamp) < sendCooldownMs) {
+            return;
+        }
+        lastSendTimestamp = now;
 
         // Display user message bubble
         appendMessageBubble(container, text, 'user');

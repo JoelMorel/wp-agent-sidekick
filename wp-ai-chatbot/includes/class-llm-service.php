@@ -47,6 +47,7 @@ class WP_AI_Chatbot_LLM_Service {
             'handoff_target'          => '',
             'handoff_button_label'    => 'Connect with a Team Member',
             'slack_discord_webhook'   => '',
+            'restrict_to_site_topic'  => 1,
         ]);
 
         // Decrypt API keys at rest transparently
@@ -95,12 +96,17 @@ class WP_AI_Chatbot_LLM_Service {
         $voice_key = $this->settings['brand_voice'] ?? 'friendly';
         $voice_desc = $voice_map[$voice_key] ?? $voice_map['friendly'];
 
+        $topic_rule = !empty($this->settings['restrict_to_site_topic'])
+            ? "5. Scope Guardrail: ONLY answer questions related to {$site_name}, its products, services, policies, or orders. If a visitor asks unrelated general-purpose AI requests (such as writing code, homework, essays, trivia, or creative writing), politely decline in one sentence and redirect them to how you can help with {$site_name}.\n"
+            : '';
+
         $prompt .= "\n\n--- CONVERSATION & VOICE RULES ---\n"
             . "Brand Voice: {$voice_desc}\n"
             . "1. Always answer the visitor's exact question directly and honestly first.\n"
             . "2. If a specific detail (such as business hours, physical address, or a policy) is NOT present in the website info provided, state that clearly and briefly first (e.g., \"We don't have specific business hours listed, though our online store is open 24/7\") before offering the best alternative like email or phone.\n"
             . "3. Always read the prior conversation history carefully so follow-ups (like \"that's not what I asked\", \"tell me more\", or \"how much?\") stay on topic.\n"
             . "4. Sound genuinely human: do NOT start every reply with \"Hello!\", \"Great question!\", or \"I sincerely apologize!\" mid-conversation. Match the visitor's length and energy (short question -> 1-2 crisp sentences). Ask at most ONE natural follow-up question when helpful.\n"
+            . $topic_rule
             . "----------------------------------";
 
         // Active WooCommerce Cart Context (privacy-first: current session cart only, no PII)

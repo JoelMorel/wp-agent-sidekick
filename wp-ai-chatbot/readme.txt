@@ -5,7 +5,7 @@ Tags: chatbot, ai assistant, chat, woocommerce, customer support
 Requires at least: 5.8
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.11.2
+Stable tag: 1.12.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -110,6 +110,10 @@ Captured leads are logged under **Agent Sidekick → Captured Leads** in the Wor
 
 == Changelog ==
 
+= 1.12.0 =
+* Added configurable API quota & abuse guardrails under Section 7: Max Message Length (default 600 chars), Send Cooldown (default 2s), and Stay-On-Topic / Anti-Proxy Guardrail (on by default).
+* Tuned default per-IP rate limit to 12 messages per 10 minutes for new installs.
+
 = 1.11.2 =
 * Fixed mobile keyboard typing into background popup modals by adding a focus-trap shield, max z-index (`2147483647`), background scroll lock, `100dvh` / `visualViewport` keyboard sizing, and 16px mobile input font-size.
 * Extracted all inline admin CSS and JavaScript into properly enqueued `assets/css/admin.css` and `assets/js/admin.js` files for WordPress.org Plugin Check compliance.
@@ -177,5 +181,5 @@ Captured leads are logged under **Agent Sidekick → Captured Leads** in the Wor
 
 == Upgrade Notice ==
 
-= 1.11.0 =
-Version 1.11.0 adds a Custom Agent Logo uploader (WordPress Media Library) and master toggle switches to cleanly enable or disable Agency Leads, E-Commerce, and Human Handoff sections.
+= 1.12.0 =
+Version 1.12.0 adds customizable message length limits, per-message send cooldowns, and an anti-proxy stay-on-topic guardrail to protect your AI API quota.

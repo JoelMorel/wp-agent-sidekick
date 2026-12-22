@@ -156,8 +156,11 @@ class WP_AI_Chatbot_Admin_Settings {
             'quick_suggestions'       => "What services do you offer?\nHow do I get in touch?\nWhat are your business hours?",
             'page_aware_suggestions'  => 1,
             'enable_rate_limit'       => 1,
-            'rate_limit_count'        => 20,
+            'rate_limit_count'        => 12,
             'rate_limit_window'       => 600,
+            'max_message_chars'       => 600,
+            'send_cooldown_seconds'   => 2,
+            'restrict_to_site_topic'  => 1,
         ];
     }
 
@@ -227,8 +230,11 @@ class WP_AI_Chatbot_Admin_Settings {
         $clean['quick_suggestions']        = sanitize_textarea_field($input['quick_suggestions'] ?? '');
         $clean['page_aware_suggestions']   = !empty($input['page_aware_suggestions']) ? 1 : 0;
         $clean['enable_rate_limit']        = !empty($input['enable_rate_limit']) ? 1 : 0;
-        $clean['rate_limit_count']         = max(1, intval($input['rate_limit_count'] ?? 20));
-        $clean['rate_limit_window']        = max(60, intval($input['rate_limit_window'] ?? 600));
+        $clean['rate_limit_count']         = max(1, min(500, intval($input['rate_limit_count'] ?? 12)));
+        $clean['rate_limit_window']        = max(60, min(86400, intval($input['rate_limit_window'] ?? 600)));
+        $clean['max_message_chars']        = max(100, min(3000, intval($input['max_message_chars'] ?? 600)));
+        $clean['send_cooldown_seconds']    = max(0, min(30, intval($input['send_cooldown_seconds'] ?? 2)));
+        $clean['restrict_to_site_topic']   = !empty($input['restrict_to_site_topic']) ? 1 : 0;
 
         return $clean;
     }
@@ -696,6 +702,32 @@ class WP_AI_Chatbot_Admin_Settings {
                             <td>
                                 <input type="number" name="<?php echo self::OPTION_NAME; ?>[rate_limit_window]" id="rate_limit_window" value="<?php echo esc_attr($settings['rate_limit_window']); ?>" class="small-text" min="60" max="86400" />
                                 <?php esc_html_e('seconds (e.g. 600 = 10 minutes)', 'wp-ai-chatbot'); ?>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th scope="row"><label for="max_message_chars"><?php esc_html_e('Max Message Length', 'wp-ai-chatbot'); ?></label></th>
+                            <td>
+                                <input type="number" name="<?php echo self::OPTION_NAME; ?>[max_message_chars]" id="max_message_chars" value="<?php echo esc_attr($settings['max_message_chars'] ?? 600); ?>" class="small-text" min="100" max="3000" />
+                                <?php esc_html_e('characters per message (default: 600)', 'wp-ai-chatbot'); ?>
+                                <p class="description"><?php esc_html_e('Prevents visitors from pasting long essays or code blocks to burn your API quota.', 'wp-ai-chatbot'); ?></p>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th scope="row"><label for="send_cooldown_seconds"><?php esc_html_e('Send Cooldown', 'wp-ai-chatbot'); ?></label></th>
+                            <td>
+                                <input type="number" name="<?php echo self::OPTION_NAME; ?>[send_cooldown_seconds]" id="send_cooldown_seconds" value="<?php echo esc_attr($settings['send_cooldown_seconds'] ?? 2); ?>" class="small-text" min="0" max="30" />
+                                <?php esc_html_e('seconds between messages (set 0 to disable)', 'wp-ai-chatbot'); ?>
+                                <p class="description"><?php esc_html_e('Stops rapid-fire spam bursts from hitting Google AI Studio RPM limits.', 'wp-ai-chatbot'); ?></p>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th scope="row"><?php esc_html_e('Stay-On-Topic Guardrail', 'wp-ai-chatbot'); ?></th>
+                            <td>
+                                <label>
+                                    <input type="checkbox" name="<?php echo self::OPTION_NAME; ?>[restrict_to_site_topic]" value="1" <?php checked($settings['restrict_to_site_topic'] ?? 1, 1); ?> />
+                                    <strong><?php esc_html_e('Decline off-topic AI proxy requests (coding, homework, trivia, unrelated essays)', 'wp-ai-chatbot'); ?></strong>
+                                </label>
+                                <p class="description"><?php esc_html_e('Keeps the assistant focused exclusively on your website, products, services, and orders—protecting your API key from free-AI-proxy abuse.', 'wp-ai-chatbot'); ?></p>
                             </td>
                         </tr>
                     </table>

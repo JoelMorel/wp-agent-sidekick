@@ -3,7 +3,7 @@
  * Plugin Name:       Agent Sidekick – AI Assistant & Chatbot for WordPress
  * Plugin URI:        https://morelmedia.org
  * Description:       Lightweight, standalone AI Agent & Assistant for WordPress. Connects directly to Google Gemini, OpenAI, Groq, or an n8n webhook—no external server required.
- * Version:           1.11.2
+ * Version:           1.12.0
  * Author:            Morel Media
  * Author URI:        https://morelmedia.org
  * License:           GPL-2.0+
@@ -17,7 +17,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('WP_AI_CHATBOT_VERSION', '1.11.2');
+define('WP_AI_CHATBOT_VERSION', '1.12.0');
 define('WP_AI_CHATBOT_FILE', __FILE__);
 define('WP_AI_CHATBOT_PATH', plugin_dir_path(__FILE__));
 define('WP_AI_CHATBOT_URL', plugin_dir_url(__FILE__));
@@ -223,8 +223,10 @@ class WP_AI_Chatbot {
             'placeholder'    => esc_html($settings['placeholder']),
             'themeColor'     => esc_attr($settings['theme_color']),
             'glassTheme'     => esc_attr($settings['glass_theme'] ?? 'auto'),
-            'position'       => esc_attr($settings['position']),
-            'suggestions'    => $clean_suggestions,
+            'position'            => esc_attr($settings['position']),
+            'maxMessageChars'     => max(100, min(3000, intval($settings['max_message_chars'] ?? 600))),
+            'sendCooldownSeconds' => max(0, min(30, intval($settings['send_cooldown_seconds'] ?? 2))),
+            'suggestions'         => $clean_suggestions,
         ]);
     }
 
@@ -254,8 +256,10 @@ class WP_AI_Chatbot {
             'placeholder'    => esc_html($settings['placeholder']),
             'themeColor'     => esc_attr($settings['theme_color']),
             'glassTheme'     => esc_attr($settings['glass_theme'] ?? 'auto'),
-            'position'       => esc_attr($settings['position']),
-            'suggestions'    => $clean_suggestions,
+            'position'            => esc_attr($settings['position']),
+            'maxMessageChars'     => max(100, min(3000, intval($settings['max_message_chars'] ?? 600))),
+            'sendCooldownSeconds' => max(0, min(30, intval($settings['send_cooldown_seconds'] ?? 2))),
+            'suggestions'         => $clean_suggestions,
         ]);
 
         return '<div class="wp-ai-chat-inline-placeholder" data-wp-ai-chat="true"></div>';
