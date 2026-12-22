@@ -13,6 +13,8 @@
     var config = window.wpAiChatbotConfig || {};
     var apiUrl = config.apiUrl || '/wp-json/wp-ai-chatbot/v1/chat';
     var addToCartUrl = config.addToCartUrl || '/wp-json/wp-ai-chatbot/v1/add-to-cart';
+    var subscribeUrl = config.subscribeUrl || '/wp-json/wp-ai-chatbot/v1/subscribe';
+    var applyCouponUrl = config.applyCouponUrl || '/wp-json/wp-ai-chatbot/v1/apply-coupon';
     var cartUrl = config.cartUrl || '';
     var checkoutUrl = config.checkoutUrl || '';
     var nonce = config.nonce || '';
@@ -397,6 +399,11 @@
                 if (result.data.products && result.data.products.length > 0) {
                     appendProductCards(container, result.data.products);
                 }
+
+                // If Promo / Newsletter Signup Card is triggered
+                if (result.data.promo_signup && result.data.promo_signup.enabled) {
+                    appendPromoSignupCard(container, result.data.promo_signup);
+                }
             } else {
                 var errorText = (result.data && result.data.message) ? result.data.message : 'Sorry, something went wrong. Please try again.';
                 showError(container, errorText);
@@ -456,6 +463,166 @@
                 <svg viewBox="0 0 24 24" class="wp-ai-handoff-arrow"><path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </a>
         `;
+        row.appendChild(card);
+        container.appendChild(row);
+    }
+
+    function appendPromoSignupCard(container, promo) {
+        var row = document.createElement('div');
+        row.className = 'wp-ai-message-row wp-ai-row-assistant wp-ai-promo-row';
+
+        var botAvatar = document.createElement('div');
+        botAvatar.className = 'wp-ai-msg-avatar';
+        botAvatar.innerHTML = BOT_AVATAR_HTML;
+        row.appendChild(botAvatar);
+
+        var card = document.createElement('div');
+        card.className = 'wp-ai-promo-card';
+        var badgeText = promo.has_code ? 'Exclusive Offer' : 'Newsletter';
+        var btnText = promo.has_code ? 'Unlock Code' : 'Subscribe';
+
+        card.innerHTML = `
+            <div class="wp-ai-promo-header">
+                <span class="wp-ai-promo-badge">${escapeHtml(badgeText)}</span>
+                <div class="wp-ai-promo-headline">${escapeHtml(promo.headline || 'Unlock Exclusive Offers')}</div>
+            </div>
+            <form class="wp-ai-promo-form" novalidate>
+                <div class="wp-ai-promo-input-group">
+                    <input type="email" class="wp-ai-promo-input" placeholder="Enter your email..." autocomplete="email" required />
+                    <button type="submit" class="wp-ai-promo-submit">${escapeHtml(btnText)}</button>
+                </div>
+                <div class="wp-ai-promo-feedback" style="display:none;"></div>
+            </form>
+        `;
+
+        var form = card.querySelector('.wp-ai-promo-form');
+        var emailInput = card.querySelector('.wp-ai-promo-input');
+        var submitBtn = card.querySelector('.wp-ai-promo-submit');
+        var feedbackEl = card.querySelector('.wp-ai-promo-feedback');
+
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var email = (emailInput.value || '').trim();
+            if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                feedbackEl.textContent = 'Please enter a valid email address.';
+                feedbackEl.className = 'wp-ai-promo-feedback wp-ai-promo-error';
+                feedbackEl.style.display = 'block';
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = '...';
+            feedbackEl.style.display = 'none';
+
+            fetch(subscribeUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-WP-Nonce': nonce
+                },
+                body: JSON.stringify({
+                    email: email,
+                    page_url: window.location.href || ''
+                })
+            })
+            .then(function (res) {
+                return res.json().then(function (data) {
+                    return { ok: res.ok, data: data };
+                });
+            })
+            .then(function (result) {
+                if (!result.ok || !result.data.success) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = btnText;
+                    feedbackEl.textContent = (result.data && result.data.message) ? result.data.message : 'Could not subscribe. Please try again.';
+                    feedbackEl.className = 'wp-ai-promo-feedback wp-ai-promo-error';
+                    feedbackEl.style.display = 'block';
+                    return;
+                }
+
+                var code = result.data.promo_code || '';
+                var hasWc = !!result.data.has_woocommerce;
+
+                if (code) {
+                    card.innerHTML = `
+                        <div class="wp-ai-promo-header">
+                            <span class="wp-ai-promo-badge wp-ai-promo-badge-unlocked">✓ Unlocked</span>
+                            <div class="wp-ai-promo-headline">${escapeHtml(result.data.message || 'Here is your exclusive code:')}</div>
+                        </div>
+                        <div class="wp-ai-promo-code-box">
+                            <span class="wp-ai-promo-code-text">${escapeHtml(code)}</span>
+                            <button type="button" class="wp-ai-promo-copy-btn">Copy</button>
+                        </div>
+                        ${hasWc ? '<button type="button" class="wp-ai-promo-apply-btn">Apply Code to Cart</button>' : ''}
+                        <div class="wp-ai-promo-feedback" style="display:none;"></div>
+                    `;
+
+                    var copyBtn = card.querySelector('.wp-ai-promo-copy-btn');
+                    if (copyBtn) {
+                        copyBtn.addEventListener('click', function () {
+                            if (navigator.clipboard && navigator.clipboard.writeText) {
+                                navigator.clipboard.writeText(code).catch(function () {});
+                            }
+                            copyBtn.textContent = '✓ Copied';
+                            setTimeout(function () { copyBtn.textContent = 'Copy'; }, 2200);
+                        });
+                    }
+
+                    var applyBtn = card.querySelector('.wp-ai-promo-apply-btn');
+                    var applyFeedback = card.querySelector('.wp-ai-promo-feedback');
+                    if (applyBtn) {
+                        applyBtn.addEventListener('click', function () {
+                            applyBtn.disabled = true;
+                            applyBtn.textContent = 'Applying...';
+                            fetch(applyCouponUrl, {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'X-WP-Nonce': nonce
+                                }
+                            })
+                            .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+                            .then(function (res) {
+                                if (res.ok && res.data.success) {
+                                    applyBtn.classList.add('wp-ai-btn-added');
+                                    var cUrl = res.data.cart_url || cartUrl || '/cart';
+                                    applyBtn.innerHTML = '<a href="' + escapeHtml(cUrl) + '" class="wp-ai-cart-success-link" target="_blank" rel="noopener noreferrer">✓ Applied! View Cart ➔</a>';
+                                    if (window.jQuery && window.jQuery(document.body)) {
+                                        window.jQuery(document.body).trigger('wc_fragment_refresh');
+                                    }
+                                } else {
+                                    applyBtn.disabled = false;
+                                    applyBtn.textContent = 'Apply Code to Cart';
+                                    applyFeedback.textContent = (res.data && res.data.message) ? res.data.message : 'Add an item to your cart first, or enter code at checkout.';
+                                    applyFeedback.className = 'wp-ai-promo-feedback wp-ai-promo-info';
+                                    applyFeedback.style.display = 'block';
+                                }
+                            })
+                            .catch(function () {
+                                applyBtn.disabled = false;
+                                applyBtn.textContent = 'Apply Code to Cart';
+                            });
+                        });
+                    }
+                } else {
+                    card.innerHTML = `
+                        <div class="wp-ai-promo-header">
+                            <span class="wp-ai-promo-badge wp-ai-promo-badge-unlocked">✓ Subscribed</span>
+                            <div class="wp-ai-promo-headline">${escapeHtml(result.data.message || 'Thanks for subscribing!')}</div>
+                        </div>
+                    `;
+                }
+                scrollToBottom(container);
+            })
+            .catch(function () {
+                submitBtn.disabled = false;
+                submitBtn.textContent = btnText;
+                feedbackEl.textContent = 'Network error. Please try again.';
+                feedbackEl.className = 'wp-ai-promo-feedback wp-ai-promo-error';
+                feedbackEl.style.display = 'block';
+            });
+        });
+
         row.appendChild(card);
         container.appendChild(row);
     }

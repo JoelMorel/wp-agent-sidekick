@@ -3,7 +3,7 @@
  * Plugin Name:       Agent Sidekick – AI Assistant & Chatbot for WordPress
  * Plugin URI:        https://morelmedia.org
  * Description:       Lightweight, standalone AI Agent & Assistant for WordPress. Connects directly to Google Gemini, OpenAI, Groq, or an n8n webhook—no external server required.
- * Version:           1.12.0
+ * Version:           1.13.0
  * Author:            Morel Media
  * Author URI:        https://morelmedia.org
  * License:           GPL-2.0+
@@ -17,7 +17,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('WP_AI_CHATBOT_VERSION', '1.12.0');
+define('WP_AI_CHATBOT_VERSION', '1.13.0');
 define('WP_AI_CHATBOT_FILE', __FILE__);
 define('WP_AI_CHATBOT_PATH', plugin_dir_path(__FILE__));
 define('WP_AI_CHATBOT_URL', plugin_dir_url(__FILE__));
@@ -107,6 +107,24 @@ class WP_AI_Chatbot {
             }
         }
 
+        $subscribers = get_option('wp_ai_chatbot_subscribers', []);
+        if (is_array($subscribers) && !empty($email)) {
+            foreach ($subscribers as $idx => $sub) {
+                if (strtolower(trim((string) ($sub['email'] ?? ''))) === $email) {
+                    $export_items[] = [
+                        'group_id'    => 'wp-ai-chatbot-subscribers',
+                        'group_label' => __('Agent Sidekick Newsletter Subscribers', 'wp-ai-chatbot'),
+                        'item_id'     => 'subscriber-' . $idx,
+                        'data'        => [
+                            ['name' => __('Date', 'wp-ai-chatbot'), 'value' => $sub['date'] ?? ''],
+                            ['name' => __('Email', 'wp-ai-chatbot'), 'value' => $sub['email'] ?? ''],
+                            ['name' => __('Source Page', 'wp-ai-chatbot'), 'value' => $sub['page_url'] ?? ''],
+                        ],
+                    ];
+                }
+            }
+        }
+
         return [
             'data' => $export_items,
             'done' => true,
@@ -140,6 +158,23 @@ class WP_AI_Chatbot {
             }
             if ($removed) {
                 update_option('wp_ai_chatbot_leads', $filtered);
+            }
+        }
+
+        $subscribers = get_option('wp_ai_chatbot_subscribers', []);
+        if (is_array($subscribers) && !empty($email)) {
+            $filtered_subs = [];
+            $sub_removed = false;
+            foreach ($subscribers as $sub) {
+                if (strtolower(trim((string) ($sub['email'] ?? ''))) === $email) {
+                    $sub_removed = true;
+                    $removed = true;
+                    continue;
+                }
+                $filtered_subs[] = $sub;
+            }
+            if ($sub_removed) {
+                update_option('wp_ai_chatbot_subscribers', $filtered_subs);
             }
         }
 
@@ -212,6 +247,8 @@ class WP_AI_Chatbot {
         wp_localize_script('wp-ai-chatbot-js', 'wpAiChatbotConfig', [
             'apiUrl'         => esc_url_raw(rest_url('wp-ai-chatbot/v1/chat')),
             'addToCartUrl'   => esc_url_raw(rest_url('wp-ai-chatbot/v1/add-to-cart')),
+            'subscribeUrl'   => esc_url_raw(rest_url('wp-ai-chatbot/v1/subscribe')),
+            'applyCouponUrl' => esc_url_raw(rest_url('wp-ai-chatbot/v1/apply-coupon')),
             'cartUrl'        => function_exists('wc_get_cart_url') ? esc_url(wc_get_cart_url()) : '',
             'checkoutUrl'    => function_exists('wc_get_checkout_url') ? esc_url(wc_get_checkout_url()) : '',
             'hasWooCommerce' => class_exists('WooCommerce'),
@@ -245,6 +282,8 @@ class WP_AI_Chatbot {
         wp_localize_script('wp-ai-chatbot-js', 'wpAiChatbotConfig', [
             'apiUrl'         => esc_url_raw(rest_url('wp-ai-chatbot/v1/chat')),
             'addToCartUrl'   => esc_url_raw(rest_url('wp-ai-chatbot/v1/add-to-cart')),
+            'subscribeUrl'   => esc_url_raw(rest_url('wp-ai-chatbot/v1/subscribe')),
+            'applyCouponUrl' => esc_url_raw(rest_url('wp-ai-chatbot/v1/apply-coupon')),
             'cartUrl'        => function_exists('wc_get_cart_url') ? esc_url(wc_get_cart_url()) : '',
             'checkoutUrl'    => function_exists('wc_get_checkout_url') ? esc_url(wc_get_checkout_url()) : '',
             'hasWooCommerce' => class_exists('WooCommerce'),

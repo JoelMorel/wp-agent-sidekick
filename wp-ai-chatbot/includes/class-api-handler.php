@@ -102,6 +102,31 @@ class WP_AI_Chatbot_API_Handler {
                 ],
             ],
         ]);
+
+        register_rest_route(self::NAMESPACE, '/subscribe', [
+            'methods'             => WP_REST_Server::CREATABLE,
+            'callback'            => [$this, 'handle_subscribe'],
+            'permission_callback' => [$this, 'check_same_origin'],
+            'args'                => [
+                'email' => [
+                    'required'          => true,
+                    'type'              => 'string',
+                    'sanitize_callback' => 'sanitize_email',
+                ],
+                'page_url' => [
+                    'required'          => false,
+                    'type'              => 'string',
+                    'default'           => '',
+                    'sanitize_callback' => 'esc_url_raw',
+                ],
+            ],
+        ]);
+
+        register_rest_route(self::NAMESPACE, '/apply-coupon', [
+            'methods'             => WP_REST_Server::CREATABLE,
+            'callback'            => [$this, 'handle_apply_coupon'],
+            'permission_callback' => [$this, 'check_same_origin'],
+        ]);
     }
 
     /**
@@ -228,6 +253,7 @@ class WP_AI_Chatbot_API_Handler {
                 'handoff'        => $handoff_payload,
                 'products'       => $result['products'] ?? [],
                 'order_tracking' => $result['order_tracking'] ?? null,
+                'promo_signup'   => $result['promo_signup'] ?? null,
             ]);
         } catch (Exception $e) {
             return new WP_Error('ai_service_error', $e->getMessage(), ['status' => 500]);
@@ -539,5 +565,128 @@ class WP_AI_Chatbot_API_Handler {
         } else {
             return new WP_Error('add_failed', __('Could not add this product to cart. Please check available options.', 'wp-ai-chatbot'), ['status' => 400]);
         }
+    }
+
+    /**
+     * Handle In-Chat Promo / Newsletter Email Subscription
+     */
+    public function handle_subscribe(WP_REST_Request $request) {
+        $settings = wp_parse_args(get_option('wp_ai_chatbot_settings', []), WP_AI_Chatbot_Admin_Settings::get_defaults());
+        if (empty($settings['enable_promo_capture'])) {
+            return new WP_Error('promo_disabled', __('Newsletter signup is currently disabled.', 'wp-ai-chatbot'), ['status' => 403]);
+        }
+
+        $email = sanitize_email($request->get_param('email') ?? '');
+        if (empty($email) || !is_email($email)) {
+            return new WP_Error('invalid_email', __('Please enter a valid email address.', 'wp-ai-chatbot'), ['status' => 400]);
+        }
+
+        $page_url = esc_url_raw($request->get_param('page_url') ?? '');
+        $promo_code = trim((string) ($settings['promo_code'] ?? ''));
+
+        // Save subscriber (deduplicated by email, capped at 1000 recent entries)
+        $subscribers = get_option('wp_ai_chatbot_subscribers', []);
+        if (!is_array($subscribers)) {
+            $subscribers = [];
+        }
+
+        $already_exists = false;
+        foreach ($subscribers as $sub) {
+            if (strtolower($sub['email'] ?? '') === strtolower($email)) {
+                $already_exists = true;
+                break;
+            }
+        }
+
+        if (!$already_exists) {
+            array_unshift($subscribers, [
+                'email'      => $email,
+                'date'       => current_time('mysql'),
+                'page_url'   => $page_url,
+                'promo_code' => $promo_code,
+            ]);
+            $subscribers = array_slice($subscribers, 0, 1000);
+            update_option('wp_ai_chatbot_subscribers', $subscribers);
+
+            // Allow integrations/plugins to hook into new subscribers
+            do_action('wp_ai_chatbot_subscriber_added', $email, $page_url, $promo_code);
+
+            // Optional HTTPS webhook sync (Klaviyo, Mailchimp, Brevo, Zapier, Make, n8n)
+            $webhook_url = trim((string) ($settings['promo_webhook_url'] ?? ''));
+            if (!empty($webhook_url) && stripos($webhook_url, 'https://') === 0 && filter_var($webhook_url, FILTER_VALIDATE_URL)) {
+                wp_safe_remote_post($webhook_url, [
+                    'timeout' => 5,
+                    'headers' => ['Content-Type' => 'application/json; charset=utf-8'],
+                    'body'    => wp_json_encode([
+                        'email'      => $email,
+                        'source'     => 'agent-sidekick-chat',
+                        'site_name'  => get_bloginfo('name'),
+                        'site_url'   => home_url(),
+                        'page_url'   => $page_url,
+                        'promo_code' => $promo_code,
+                        'date'       => current_time('c'),
+                    ]),
+                ]);
+            }
+        }
+
+        return rest_ensure_response([
+            'success'         => true,
+            'promo_code'      => $promo_code,
+            'has_woocommerce' => class_exists('WooCommerce'),
+            'message'         => !empty($promo_code)
+                ? __('You\'re in! Here\'s your exclusive code:', 'wp-ai-chatbot')
+                : __('Thanks for subscribing! You\'re on the list for upcoming offers and drops.', 'wp-ai-chatbot'),
+        ]);
+    }
+
+    /**
+     * Handle 1-Click Apply Configured WooCommerce Promo Coupon to Cart
+     */
+    public function handle_apply_coupon(WP_REST_Request $request) {
+        if (!class_exists('WooCommerce') || !function_exists('WC')) {
+            return new WP_Error('wc_unavailable', __('WooCommerce is not active on this site.', 'wp-ai-chatbot'), ['status' => 400]);
+        }
+
+        $settings = wp_parse_args(get_option('wp_ai_chatbot_settings', []), WP_AI_Chatbot_Admin_Settings::get_defaults());
+        $promo_code = trim((string) ($settings['promo_code'] ?? ''));
+        if (empty($settings['enable_promo_capture']) || empty($promo_code)) {
+            return new WP_Error('no_coupon', __('No active promo code is configured.', 'wp-ai-chatbot'), ['status' => 400]);
+        }
+
+        // Initialize WC session, customer, and cart in REST context
+        if (null === WC()->session) {
+            $session_class = apply_filters('woocommerce_session_handler', 'WC_Session_Handler');
+            WC()->session = new $session_class();
+            WC()->session->init();
+        }
+        if (null === WC()->customer) {
+            WC()->customer = new WC_Customer(get_current_user_id(), true);
+        }
+        if (null === WC()->cart) {
+            WC()->cart = new WC_Cart();
+            WC()->cart->get_cart();
+        }
+
+        if (WC()->cart->has_discount($promo_code)) {
+            return rest_ensure_response([
+                'success'      => true,
+                'cart_url'     => wc_get_cart_url(),
+                'checkout_url' => wc_get_checkout_url(),
+                'message'      => __('Coupon is already applied to your cart!', 'wp-ai-chatbot'),
+            ]);
+        }
+
+        $applied = WC()->cart->apply_coupon($promo_code);
+        if ($applied) {
+            return rest_ensure_response([
+                'success'      => true,
+                'cart_url'     => wc_get_cart_url(),
+                'checkout_url' => wc_get_checkout_url(),
+                'message'      => __('Coupon applied to your cart!', 'wp-ai-chatbot'),
+            ]);
+        }
+
+        return new WP_Error('apply_failed', __('Add an item to your cart first, or enter the code at checkout.', 'wp-ai-chatbot'), ['status' => 400]);
     }
 }

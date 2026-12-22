@@ -140,6 +140,10 @@ class WP_AI_Chatbot_Admin_Settings {
             'enable_wc_catalog_index' => 1,
             'enable_wc_order_lookup'  => 1,
             'enable_wc_order_stepper' => 1,
+            'enable_promo_capture'    => 1,
+            'promo_headline'          => 'Unlock 10% Off Your First Order',
+            'promo_code'              => '',
+            'promo_webhook_url'       => '',
             'enable_human_handoff'    => 1,
             'handoff_channel'         => 'calendly',
             'handoff_target'          => '',
@@ -211,8 +215,13 @@ class WP_AI_Chatbot_Admin_Settings {
         $clean['enable_wc_rich_cards']     = !empty($input['enable_wc_rich_cards']) ? 1 : 0;
         $clean['enable_wc_catalog_index']  = !empty($input['enable_wc_catalog_index']) ? 1 : 0;
         $clean['enable_wc_order_lookup']   = !empty($input['enable_wc_order_lookup']) ? 1 : 0;
-        delete_transient('wp_ai_wc_catalog_index');
         $clean['enable_wc_order_stepper']  = !empty($input['enable_wc_order_stepper']) ? 1 : 0;
+        $clean['enable_promo_capture']     = !empty($input['enable_promo_capture']) ? 1 : 0;
+        $clean['promo_headline']           = sanitize_text_field($input['promo_headline'] ?? 'Unlock 10% Off Your First Order');
+        $clean['promo_code']               = sanitize_text_field($input['promo_code'] ?? '');
+        $raw_promo_webhook                 = esc_url_raw($input['promo_webhook_url'] ?? '', ['https']);
+        $clean['promo_webhook_url']        = (stripos($raw_promo_webhook, 'https://') === 0) ? $raw_promo_webhook : '';
+        delete_transient('wp_ai_wc_catalog_index');
         $clean['enable_human_handoff']     = !empty($input['enable_human_handoff']) ? 1 : 0;
         $clean['handoff_channel']          = in_array($input['handoff_channel'] ?? '', ['calendly', 'telegram', 'whatsapp', 'sms', 'phone', 'custom', 'email']) ? $input['handoff_channel'] : 'calendly';
         $clean['handoff_target']           = sanitize_text_field($input['handoff_target'] ?? '');
@@ -248,6 +257,7 @@ class WP_AI_Chatbot_Admin_Settings {
         $provider = $settings['provider'];
         $has_woocommerce = class_exists('WooCommerce');
         $leads = get_option('wp_ai_chatbot_leads', []);
+        $subscribers = get_option('wp_ai_chatbot_subscribers', []);
         ?>
         <div class="wrap wp-ai-chat-settings-wrap">
             <h1 style="display: flex; align-items: center; gap: 8px;">
@@ -522,6 +532,36 @@ class WP_AI_Chatbot_Admin_Settings {
                                     <strong><?php esc_html_e('Display visual shipping timeline stepper (Placed ➔ Processing ➔ Shipped ➔ Delivered)', 'wp-ai-chatbot'); ?></strong>
                                 </label>
                                 <p class="description"><?php esc_html_e('Displays a high-end visual progress bar with order total, item count, and 1-click carrier tracking link.', 'wp-ai-chatbot'); ?></p>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th scope="row"><?php esc_html_e('In-Chat Promo & Newsletter Card', 'wp-ai-chatbot'); ?></th>
+                            <td>
+                                <label>
+                                    <input type="checkbox" name="<?php echo self::OPTION_NAME; ?>[enable_promo_capture]" value="1" <?php checked($settings['enable_promo_capture'] ?? 1, 1); ?> />
+                                    <strong><?php esc_html_e('Show inline email signup card when shoppers ask for promo codes or discounts', 'wp-ai-chatbot'); ?></strong>
+                                </label>
+                                <p class="description"><?php esc_html_e('Captures the shopper\'s email right inside the chat bubble, then reveals your coupon with 1-click Copy and 1-click Apply to Cart.', 'wp-ai-chatbot'); ?></p>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th scope="row"><label for="promo_headline"><?php esc_html_e('Offer Headline', 'wp-ai-chatbot'); ?></label></th>
+                            <td>
+                                <input type="text" name="<?php echo self::OPTION_NAME; ?>[promo_headline]" id="promo_headline" value="<?php echo esc_attr($settings['promo_headline'] ?? 'Unlock 10% Off Your First Order'); ?>" class="regular-text" placeholder="Unlock 10% Off Your First Order" />
+                            </td>
+                        </tr>
+                        <tr>
+                            <th scope="row"><label for="promo_code"><?php esc_html_e('WooCommerce Coupon Code', 'wp-ai-chatbot'); ?></label></th>
+                            <td>
+                                <input type="text" name="<?php echo self::OPTION_NAME; ?>[promo_code]" id="promo_code" value="<?php echo esc_attr($settings['promo_code'] ?? ''); ?>" class="regular-text" placeholder="WELCOME10" />
+                                <p class="description"><?php esc_html_e('Optional: Enter an active WooCommerce coupon code to reveal after email signup. Leave blank to use as a pure newsletter signup card.', 'wp-ai-chatbot'); ?></p>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th scope="row"><label for="promo_webhook_url"><?php esc_html_e('Newsletter Sync Webhook (Optional)', 'wp-ai-chatbot'); ?></label></th>
+                            <td>
+                                <input type="url" name="<?php echo self::OPTION_NAME; ?>[promo_webhook_url]" id="promo_webhook_url" value="<?php echo esc_attr($settings['promo_webhook_url'] ?? ''); ?>" class="large-text" placeholder="https://hooks.zapier.com/... or n8n / Make / Klaviyo webhook URL" />
+                                <p class="description"><?php esc_html_e('Optional HTTPS webhook: Automatically forwards every new email subscriber to Klaviyo, Mailchimp, Brevo, Zapier, or n8n.', 'wp-ai-chatbot'); ?></p>
                             </td>
                         </tr>
                     </table>
@@ -873,6 +913,7 @@ class WP_AI_Chatbot_Admin_Settings {
             return;
         }
         $leads = get_option('wp_ai_chatbot_leads', []);
+        $subscribers = get_option('wp_ai_chatbot_subscribers', []);
         ?>
         <div class="wrap wp-ai-chat-settings-wrap">
             <h1 style="display: flex; align-items: center; gap: 8px;">
@@ -922,6 +963,38 @@ class WP_AI_Chatbot_Admin_Settings {
                                             <a href="<?php echo esc_url($lead['page_url']); ?>" target="_blank" rel="noopener">
                                                 <?php echo esc_html($lead['page_title']); ?>
                                             </a>
+                                        <?php else: ?>
+                                            <span style="color: #94a3b8;">—</span>
+                                        <?php endif; ?>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                <?php endif; ?>
+            <div class="card" style="max-width: 1000px; margin-top: 20px; padding: 20px;">
+                <h2 style="margin: 0 0 12px 0;"><?php esc_html_e('Newsletter & Promo Subscribers', 'wp-ai-chatbot'); ?> (<?php echo count($subscribers); ?>)</h2>
+                <?php if (empty($subscribers)): ?>
+                    <p style="color: #64748b; font-style: italic;"><?php esc_html_e('No email subscribers captured yet. When shoppers claim a promo offer or join your newsletter in chat, their emails appear here.', 'wp-ai-chatbot'); ?></p>
+                <?php else: ?>
+                    <table class="widefat striped">
+                        <thead>
+                            <tr>
+                                <th><?php esc_html_e('Date / Time', 'wp-ai-chatbot'); ?></th>
+                                <th><?php esc_html_e('Email', 'wp-ai-chatbot'); ?></th>
+                                <th><?php esc_html_e('Promo Code Unlocked', 'wp-ai-chatbot'); ?></th>
+                                <th><?php esc_html_e('Source Page', 'wp-ai-chatbot'); ?></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach (array_reverse($subscribers) as $sub): ?>
+                                <tr>
+                                    <td><?php echo esc_html(mysql2date('M j, Y g:i a', $sub['date'] ?? '')); ?></td>
+                                    <td><a href="mailto:<?php echo esc_attr($sub['email'] ?? ''); ?>"><?php echo esc_html($sub['email'] ?? ''); ?></a></td>
+                                    <td><code><?php echo esc_html(!empty($sub['promo_code']) ? $sub['promo_code'] : 'Newsletter'); ?></code></td>
+                                    <td>
+                                        <?php if (!empty($sub['page_url'])): ?>
+                                            <a href="<?php echo esc_url($sub['page_url']); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html($sub['page_url']); ?></a>
                                         <?php else: ?>
                                             <span style="color: #94a3b8;">—</span>
                                         <?php endif; ?>

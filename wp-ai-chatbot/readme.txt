@@ -5,7 +5,7 @@ Tags: chatbot, ai assistant, chat, woocommerce, customer support
 Requires at least: 5.8
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.12.0
+Stable tag: 1.13.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -110,6 +110,10 @@ Captured leads are logged under **Agent Sidekick → Captured Leads** in the Wor
 
 == Changelog ==
 
+= 1.13.0 =
+* Added In-Chat Promo & Newsletter Capture Card: captures shopper emails right inside the chat bubble when they ask for promo codes or discounts, then unlocks the coupon with 1-click Copy and 1-click Apply to WooCommerce Cart.
+* Added optional HTTPS Newsletter Sync Webhook (Klaviyo, Mailchimp, Brevo, Zapier, n8n) and GDPR Exporter/Eraser support for subscribers.
+
 = 1.12.0 =
 * Added configurable API quota & abuse guardrails under Section 7: Max Message Length (default 600 chars), Send Cooldown (default 2s), and Stay-On-Topic / Anti-Proxy Guardrail (on by default).
 * Tuned default per-IP rate limit to 12 messages per 10 minutes for new installs.
@@ -181,5 +185,5 @@ Captured leads are logged under **Agent Sidekick → Captured Leads** in the Wor
 
 == Upgrade Notice ==
 
-= 1.12.0 =
-Version 1.12.0 adds customizable message length limits, per-message send cooldowns, and an anti-proxy stay-on-topic guardrail to protect your AI API quota.
+= 1.13.0 =
+Version 1.13.0 adds an In-Chat Promo & Newsletter Capture Card with instant coupon reveal, 1-click Copy, 1-click Apply to WooCommerce Cart, and optional webhook sync.

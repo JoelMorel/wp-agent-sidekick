@@ -5,6 +5,17 @@ All notable changes to the **WP AI Chatbot** plugin will be documented in this f
 - **MINOR** (`0.X.0`): New functionality, features, or integrations added in a backwards-compatible manner.
 - **PATCH** (`0.0.X`): Backwards-compatible bug fixes, model updates, or performance improvements.
 
+## [1.13.0] - 2026-12-22
+
+### Added
+- **In-Chat Promo & Newsletter Capture Card (Conversion Booster)**:
+  - Automatically renders an inline adaptive Liquid Glass email signup card when shoppers ask about promo codes, coupons, discounts, or newsletters (`[PROMO_SIGNUP]`).
+  - **Instant Reward Unlock**: Submitting an email via `POST /wp-json/wp-ai-chatbot/v1/subscribe` logs the subscriber in WP Admin (**Agent Sidekick ➔ Captured Leads ➔ Newsletter & Promo Subscribers**), optionally syncs via HTTPS webhook to Klaviyo/Mailchimp/Brevo/Zapier/n8n, and reveals the configured coupon code only after signup.
+  - **1-Click Copy & 1-Click Apply to WooCommerce Cart**: Unlocked cards include a 1-click **Copy** button and a 1-click **Apply Code to Cart** button (`POST /wp-json/wp-ai-chatbot/v1/apply-coupon`) that applies the coupon directly to the shopper's WooCommerce session and refreshes cart fragments.
+  - **GDPR Compliant**: Included newsletter subscribers in WordPress's built-in Personal Data Exporter/Eraser hooks and `uninstall.php` cleanup.
+
+---
+
 ## [1.12.0] - 2026-12-22
 
 ### Added

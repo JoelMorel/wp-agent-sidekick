@@ -12,6 +12,7 @@ if (!defined('WP_UNINSTALL_PLUGIN')) {
 
 delete_option('wp_ai_chatbot_settings');
 delete_option('wp_ai_chatbot_leads');
+delete_option('wp_ai_chatbot_subscribers');
 delete_transient('wp_ai_wc_catalog_index');
 
 // Remove any rate-limit or Gemini model discovery transients

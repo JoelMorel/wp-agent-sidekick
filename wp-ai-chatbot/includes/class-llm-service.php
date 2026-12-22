@@ -42,6 +42,9 @@ class WP_AI_Chatbot_LLM_Service {
             'enable_wc_product_search'=> 1,
             'enable_wc_rich_cards'    => 1,
             'enable_wc_catalog_index' => 1,
+            'enable_promo_capture'    => 1,
+            'promo_headline'          => 'Unlock 10% Off Your First Order',
+            'promo_code'              => '',
             'enable_human_handoff'    => 1,
             'handoff_channel'         => 'calendly',
             'handoff_target'          => '',
@@ -64,6 +67,7 @@ class WP_AI_Chatbot_LLM_Service {
             $this->settings['enable_wc_catalog_index']  = 0;
             $this->settings['enable_wc_order_lookup']   = 0;
             $this->settings['enable_wc_order_stepper']  = 0;
+            $this->settings['enable_promo_capture']     = 0;
         }
     }
 
@@ -209,6 +213,24 @@ class WP_AI_Chatbot_LLM_Service {
             $prompt .= "2. Ask for their Order Number and specific item/issue if not provided.\n";
             $prompt .= "3. If they require immediate human escalation, end with [HUMAN_HANDOFF].\n";
             $prompt .= "-----------------------------------------------";
+        }
+
+        // 5b. In-Chat Promo & Newsletter Capture Guidelines
+        if (!empty($this->settings['enable_promo_capture'])) {
+            $offer_headline = !empty($this->settings['promo_headline']) ? trim($this->settings['promo_headline']) : 'Join our newsletter for exclusive offers';
+            $has_code = !empty($this->settings['promo_code']);
+            $prompt .= "\n\n--- IN-CHAT PROMO & NEWSLETTER SIGNUP INSTRUCTIONS ---\n";
+            if ($has_code) {
+                $prompt .= "If the visitor asks for a promo code, coupon, discount, deal, or newsletter signup:\n";
+                $prompt .= "1. Warmly let them know they can claim the offer (\"{$offer_headline}\") by entering their email in the quick signup card right below.\n";
+                $prompt .= "2. NEVER type out the actual coupon code yourself — the card below will unlock it instantly once they submit their email.\n";
+            } else {
+                $prompt .= "If the visitor asks for a promo code, discount, or newsletter signup:\n";
+                $prompt .= "1. Warmly let them know they can join the email list right below in the signup card for upcoming offers and drops (\"{$offer_headline}\").\n";
+            }
+            $prompt .= "3. Append this exact tag at the very end of your response on its own line (it will be hidden and replaced by the interactive signup card):\n";
+            $prompt .= "[PROMO_SIGNUP]\n";
+            $prompt .= "------------------------------------------------------";
         }
 
         // 5. Agency Lead Capture Guidelines
@@ -1195,6 +1217,26 @@ class WP_AI_Chatbot_LLM_Service {
             }
         }
 
+        // Process In-Chat Promo / Newsletter Signup tag or explicit promo intent
+        $promo_signup = null;
+        if (!empty($this->settings['enable_promo_capture'])) {
+            $promo_triggered = false;
+            if (strpos($reply, '[PROMO_SIGNUP]') !== false) {
+                $promo_triggered = true;
+                $reply = trim(str_replace('[PROMO_SIGNUP]', '', $reply));
+            } elseif (preg_match('/\b(promo\s*code|promo|coupon|discount\s*code|discount|voucher|percent\s*off|%\s*off|newsletter|mailing\s*list|email\s*list|any\s*deals)\b/i', $message)) {
+                $promo_triggered = true;
+            }
+
+            if ($promo_triggered) {
+                $promo_signup = [
+                    'enabled'  => true,
+                    'headline' => !empty($this->settings['promo_headline']) ? trim($this->settings['promo_headline']) : __('Unlock Exclusive Offers', 'wp-ai-chatbot'),
+                    'has_code' => !empty($this->settings['promo_code']),
+                ];
+            }
+        }
+
         // Retrieve matching rich products and order tracking data
         $products = $this->get_matching_products($message);
         $order_tracking = $this->get_order_tracking_data($message, $history);
@@ -1204,6 +1246,7 @@ class WP_AI_Chatbot_LLM_Service {
             'handoff_triggered' => $handoff_triggered,
             'products'          => $products,
             'order_tracking'    => $order_tracking,
+            'promo_signup'      => $promo_signup,
         ];
     }
 
