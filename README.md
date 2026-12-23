@@ -8,7 +8,7 @@ Works out of the box with **Google Gemini (free tier via Google AI Studio)**, **
 
 ## 🚀 Quick Install (Under 2 Minutes)
 
-1. Download [`wp-ai-chatbot.zip`](file:///Users/joelmorel/Web%20Projects/WP-Plugin_Chat/wp-ai-chatbot.zip) (`v1.13.0`).
+1. Download [`wp-ai-chatbot.zip`](./wp-ai-chatbot.zip) (`v1.13.0`).
 2. Go to your WordPress Admin dashboard: **Plugins → Add New Plugin → Upload Plugin**.
 3. Select `wp-ai-chatbot.zip`, click **Install Now**, then **Activate**.
 4. Open **Agent Sidekick** in your WordPress Admin sidebar (or click **Configure Sidekick** on your main Dashboard glance widget).
