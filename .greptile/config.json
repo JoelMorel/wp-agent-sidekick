@@ -1,0 +1,5 @@
+{
+  "strictness": 1,
+  "commentTypes": ["logic", "syntax", "style"],
+  "ignorePatterns": "*.zip\n.DS_Store\n**/.DS_Store\nCHANGELOG.md\nwp-ai-chatbot/readme.txt"
+}
