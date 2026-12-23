@@ -9,36 +9,38 @@ Stable tag: 1.13.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-A modern, standalone AI Agent & Assistant for WordPress. Connects directly to Google Gemini, OpenAI, Groq, or n8n without external servers.
+Adaptive Liquid Glass AI Agent & E-Commerce Assistant for WordPress. 100% BYOK (Gemini, OpenAI, Groq, n8n)—no external servers required.
 
 == Description ==
 
-**Agent Sidekick** is a fast, lightweight, standalone AI customer support agent for WordPress. It lives directly on your WordPress site and connects directly to top-tier AI providers—**no expensive monthly SaaS subscription, no external Vercel server, and no coding required.**
+**Agent Sidekick** is a fast, privacy-first, standalone AI customer support & conversion agent for WordPress featuring an adaptive **Liquid / Spatial Glass UI**. It runs directly on your WordPress server using your own API key (BYOK)—**no expensive monthly SaaS subscription, no external server, and no coding required.**
 
-Whether you are running an agency, a portfolio, a blog, or an e-commerce store, Agent Sidekick greets your visitors, answers their questions 24/7, recommends products, tracks orders, captures leads, and escalates to human support when needed.
+Whether you run an agency, portfolio, blog, or WooCommerce store, Agent Sidekick greets visitors, answers questions using your live site content, recommends products with 1-click Add to Cart, captures promo email signups, tracks orders securely, captures agency leads, and hands off to human support when needed.
 
 ### 🌟 Key Features
 
-* **Zero External Hosting Required**: Runs 100% on your WordPress server through the native WordPress REST API (`/wp-json/wp-ai-chatbot/v1/chat`).
+* **Adaptive Liquid / Spatial Glass UI**: Automatically switches between **Light Liquid Glass** and **Dark Smoked Glass** to match each visitor's OS/browser theme (`prefers-color-scheme`), with custom Brand Logo upload (WordPress Media Library) and full mobile keyboard & focus-trap protection.
+* **Zero External Hosting Required (100% BYOK)**: Runs entirely on your WordPress server via the native WordPress REST API.
 * **Multi-Provider AI Engine**:
-  * **Google Gemini** (Generous free tier directly from Google AI Studio, featuring Auto-Detect to automatically adapt to the best available Flash model).
-  * **OpenAI** (Industry-standard GPT-4o and GPT-4o-mini).
-  * **Groq** (Ultra-fast inference with open models such as Llama 3.3).
-  * **n8n / Custom Webhooks** (Easily route inquiries into custom automation workflows or CRM pipelines).
-* **Native Mini-RAG & Site Learning**: Automatically searches your published WordPress pages, blog posts, and WooCommerce products for keywords matching the visitor's question, passing relevant excerpts to the AI in real time.
-* **WooCommerce & E-Commerce Integration**:
-  * **Interactive Product Cards**: Displays product thumbnail, title, live price, stock status, and direct store link inside the chat bubble.
-  * **1-Click AJAX "Add to Cart"**: Visitors can add recommended items to their WooCommerce cart without leaving the chat, instantly updating your theme's header cart counter.
-  * **Visual WISMO Order Tracking Stepper**: Visual 4-stage tracking progress (`Placed ➔ Processing ➔ Shipped ➔ Delivered`) for order queries (`"Where is my order #1042?"`), showing order totals, dates, receipt links, and carrier tracking links.
-  * **Intelligent Returns & Exchange Guidance**: Built-in policy guardrails for return windows, exchanges, and damaged goods.
-* **Multi-Channel Human Support Handoff**:
-  * Automatically triggers when the AI cannot resolve an inquiry or when the visitor asks to speak to a person.
-  * Renders an interactive action button in the chat supporting **Calendly/Cal.com scheduler**, **Telegram**, **WhatsApp**, **SMS**, **Phone call**, **Custom Helpdesk (Gorgias, Help Scout, Zendesk)**, or **Direct Email**.
-* **Instant Team Alerts (Slack & Discord)**: Sends immediate webhook notifications with visitor details, page context, and chat transcripts when human assistance is requested.
-* **Agency Lead Capture Mode**: Detects when visitors ask for quotes or consultations, politely gathers their name, email, phone number, and project notes, and sends immediate alerts to the site owner while logging them in WP Admin.
-* **Main WordPress Dashboard Widget**: At-a-glance status widget directly on your WordPress Admin Dashboard showing active provider, model, captured leads, and quick links.
-* **Rate Limiting & Security**: Built-in IP rate limiting to prevent API abuse, with API keys safely stored on your server and never exposed to the browser.
-* **Custom Styling**: Customizable theme color, launcher position (bottom-right or bottom-left), custom greetings, starter suggestion chips, and responsive mobile layout.
+  * **Google Gemini** (Free tier via Google AI Studio, featuring newest-first Auto-Detect for `3.x` Flash-Lite / Flash models with 1M context window and automatic `429` fallback).
+  * **OpenAI** (`gpt-4o-mini` and `gpt-4o`).
+  * **Groq** (Ultra-fast Llama 3.3 inference).
+  * **n8n / Custom HTTPS Webhooks** (Route inquiries into custom workflows or CRMs).
+* **Smart Zero-Server Context Engine**:
+  * **1-Click "Auto-Scan My Site"**: Crawls your top 10 key pages and store categories to build an editable Business Brief & FAQ using your own API key.
+  * **Compact WooCommerce Full-Catalog Index**: Caches a lightweight index (up to 150 products, auto-refreshed on edit) for accurate price filtering and store-wide comparisons.
+  * **Deep Current Page & Product Context**: Reads the active page body—and on WooCommerce products, automatically includes in-stock sizes/colors/variations, star ratings, and customer review highlights.
+  * **Brand Voice Presets & Page-Aware Starter Chips**: Tailor the tone (*Friendly*, *Casual DTC*, *Luxury Concierge*, *Direct Professional*) and auto-adapt starter suggestions on Product, Cart, and Checkout pages.
+* **WooCommerce & E-Commerce Conversion Suite**:
+  * **Interactive Glass Product Cards**: Displays thumbnail, title, clean price, stock status, rating, and **1-Click AJAX "Add to Cart"** with automatic header mini-cart synchronization.
+  * **In-Chat Promo & Newsletter Capture Card**: Captures shopper emails right inside the chat when they ask for discounts, then unlocks your coupon with **1-Click Copy**, **1-Click Apply to Cart**, and optional HTTPS webhook sync (Klaviyo, Mailchimp, Brevo, Zapier, n8n).
+  * **Visual WISMO Order Tracking Stepper**: 4-stage shipping progress (`Placed ➔ Processing ➔ Shipped ➔ Delivered`) with strict order ownership verification (logged-in customer match or billing email/ZIP confirmation).
+* **Modular Settings & Agency Tools**:
+  * **Master Collapsible Module Toggles**: Turn off Agency Lead Capture on e-commerce stores or turn off WooCommerce features on agency sites in one click.
+  * **Agency Lead Capture & 7-Channel Human Handoff**: Collects project inquiries in WP Admin and escalates via Calendly/Cal.com, Telegram, WhatsApp, SMS, Phone, Helpdesk, or Email—with optional Slack & Discord team alerts.
+* **Hardened Security, Privacy & Abuse Guardrails**:
+  * **AES-256-GCM API Key Encryption at Rest** with masked Admin inputs.
+  * **Configurable Protection**: Customizable per-IP rate limits, Max Message Length, Send Cooldown, Stay-On-Topic anti-proxy guardrail, Same-Origin checks, `wp_safe_remote_*` SSRF protection, WordPress GDPR Export/Erase hooks, and clean `uninstall.php`.
 
 == Third-Party Services ==
 
@@ -67,9 +69,9 @@ This plugin connects to external third-party APIs to process conversational AI r
    * **Data Transmitted**: User chat message, conversation history, site name, and current page URL.
    * **Terms & Privacy**: Governed by the administrator's own n8n server or hosting provider.
 
-5. **Slack & Discord Webhooks (User-configured)**
-   * **Purpose**: Sends optional team notifications when a visitor triggers human support handoff.
-   * **Data Transmitted**: Chat excerpt, page context, and timestamp.
+5. **Slack, Discord & Newsletter Webhooks (User-configured)**
+   * **Purpose**: Sends optional team notifications on human support handoff or syncs opted-in newsletter emails to your CRM/ESP (Klaviyo, Mailchimp, Brevo, Zapier, Make, n8n).
+   * **Data Transmitted**: Chat excerpt/page context for team alerts, or submitted subscriber email/page URL for newsletter sync.
    * **Slack Terms & Privacy**: https://slack.com/terms-of-service and https://slack.com/privacy-policy
    * **Discord Terms & Privacy**: https://discord.com/terms and https://discord.com/privacy
 
@@ -88,7 +90,13 @@ This plugin connects to external third-party APIs to process conversational AI r
 No. The plugin runs entirely on your WordPress hosting environment. If you use Google AI Studio (Gemini), Google provides a generous free tier for API access.
 
 = How does the AI learn about my website content? =
-When a visitor asks a question, the plugin performs an automatic search across your published WordPress pages, blog posts, and WooCommerce products, passing the most relevant content excerpts to the AI as context.
+Click **Auto-Scan My Site** in Settings to generate an editable Business Brief & FAQ from your top pages, and enable automatic content search & the Compact WooCommerce Catalog Index so the AI always stays up to date as you edit pages or products.
+
+= Is customer order lookup secure? =
+Yes. Order details and WISMO tracking cards are only revealed to store administrators, the logged-in customer who owns the order, or guests who verify their matching billing email address or ZIP/postal code.
+
+= How are my API keys stored? =
+API keys are encrypted at rest in WordPress using AES-256-GCM derived from your site's WordPress security salts, never sent to the browser, and masked in WP Admin settings.
 
 = Can visitors add WooCommerce products directly to their cart from the chat? =
 Yes. When a product is recommended, visitors see an interactive product card with a 1-click "Add to Cart" button. It adds the item via AJAX and updates your site's cart counter immediately without a page refresh.
