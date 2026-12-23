@@ -17,7 +17,7 @@ Adaptive Liquid Glass AI Agent & E-Commerce Assistant for WordPress. 100% BYOK (
 
 Whether you run an agency, portfolio, blog, or WooCommerce store, Agent Sidekick greets visitors, answers questions using your live site content, recommends products with 1-click Add to Cart, captures promo email signups, tracks orders securely, captures agency leads, and hands off to human support when needed.
 
-### 🌟 Key Features
+### Key Features
 
 * **Adaptive Liquid / Spatial Glass UI**: Automatically switches between **Light Liquid Glass** and **Dark Smoked Glass** to match each visitor's OS/browser theme (`prefers-color-scheme`), with custom Brand Logo upload (WordPress Media Library) and full mobile keyboard & focus-trap protection.
 * **Zero External Hosting Required (100% BYOK)**: Runs entirely on your WordPress server via the native WordPress REST API.
